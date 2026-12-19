@@ -10,28 +10,28 @@
 
   const regions = [
     {
-      id: 0, name: 'Plaines de Cuivre', levels: [1, 2, 3],
+      id: 0, name: 'Plaines de cuivre', levels: [1, 2, 3],
       theme: {
         ground: '#86b86a', blotA: '#9bc97d', blotB: '#74a559', deco: 'plain',
         mon: { rampant: '#c2457a', brute: '#6b3f8f', cracheur: '#f2a33a', artilleur: '#8a3b3b', boss: '#7b2d8e' },
       },
     },
     {
-      id: 1, name: 'Marais de Vapeur', levels: [4, 5, 6],
+      id: 1, name: 'Marais à vapeur', levels: [4, 5, 6],
       theme: {
         ground: '#4c9a8a', blotA: '#5fb0a0', blotB: '#3f8576', deco: 'swamp',
         mon: { rampant: '#e0674f', brute: '#5a3f99', cracheur: '#f4d03f', artilleur: '#a23b6b', boss: '#a3366b' },
       },
     },
     {
-      id: 2, name: 'Canyons de Rouille', levels: [7, 8, 9],
+      id: 2, name: 'Canyon rouillé', levels: [7, 8, 9],
       theme: {
         ground: '#d9a066', blotA: '#e7b680', blotB: '#c58b53', deco: 'canyon',
         mon: { rampant: '#4f7fd1', brute: '#3a4a8f', cracheur: '#7ad3c4', artilleur: '#5b3f8f', boss: '#2f3f8f' },
       },
     },
     {
-      id: 3, name: 'Cratère de Fer', levels: [10],
+      id: 3, name: 'Cratère de fer', levels: [10],
       theme: {
         ground: '#5b3a3a', blotA: '#6e4747', blotB: '#472c2c', deco: 'crater',
         mon: { rampant: '#7ad36a', brute: '#3f9a5a', cracheur: '#d6e86a', artilleur: '#3a9a9a', boss: '#6fd08c' },
@@ -63,7 +63,7 @@
      */
     waveSpec(levelNo, wave) {
       const k = L.monsterLevel(levelNo, wave);
-      const n = 5 + Math.floor(k * 0.7);                // nombre de monstres
+      const n = 20 + Math.floor(k * 0.7); // nombre de monstres
       const armoredShare = Math.min(0.45, 0.12 + 0.015 * k); // les cuirassés sont plus rares
       const rangedShare = 0.3;
       const interval = Math.max(0.55, 1.5 - k * 0.03);   // cadence d'apparition

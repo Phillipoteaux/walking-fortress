@@ -54,13 +54,20 @@
     showMap() {
       this.hideAll(); this.app.setState('map');
       const g = this.app.game;
-      let h = `<div class="map-head"><button class="btn alt icon" data-act="title" aria-label="Retour">←</button><h2>Carte</h2>
+      let h = `<div class="map-head"><button class="btn alt icon" data-act="title" aria-label="Retour">⬅</button><h2>Carte</h2>
+
         <div class="hud-res"><span class="res"><i class="ico ico-scrap"></i><b>${U.fmt(g.stock.scrap)}</b></span><span class="res"><i class="ico ico-crystal"></i><b>${U.fmt(g.stock.crystal)}</b></span></div></div>
-        <p class="tiny" style="margin:0 0 10px">Hôtel de ville niv. ${g.th} · niveau max des unités : ${g.maxUnitLevel()}. Rejoue un niveau terminé pour farmer des ressources.</p>`;
+
+        <p class="tiny" style="margin:0">Hôtel de ville niv. ${g.th} · niveau max des unités : ${g.maxUnitLevel()}.</p> <p class="tiny" style="margin:0 0 10px">Rejoue un niveau terminé pour obtenir des ressources.</p>`;
+
+        // const t = r.theme, first = L.monsterLevel(r.levels[0], 1), last = L.monsterLevel(r.levels[r.levels.length - 1], 3);
+        //         h += `<div class="region" style="background:linear-gradient(135deg, ${t.ground}, ${t.blotB})">
+        //           <h3>Région ${r.id + 1} — ${r.name}</h3><div class="sub">Monstres niveau ${first} à ${last}${r.levels.length === 1 ? ' · combat final' : ''}</div><div class="lvls">`;
+
       for (const r of L.regions) {
         const t = r.theme, first = L.monsterLevel(r.levels[0], 1), last = L.monsterLevel(r.levels[r.levels.length - 1], 3);
         h += `<div class="region" style="background:linear-gradient(135deg, ${t.ground}, ${t.blotB})">
-          <h3>Région ${r.id + 1} — ${r.name}</h3><div class="sub">Monstres niveau ${first} à ${last}${r.levels.length === 1 ? ' · combat final' : ''}</div><div class="lvls">`;
+          <h3>${r.id + 1} — ${r.name}</h3><div class="sub">Monstres niveau ${first} à ${last}${r.levels.length === 1 ? ' · combat final' : ''}</div><div class="lvls">`;
         for (const n of r.levels) {
           const locked = n > g.unlocked, done = g.completed[n], cur = n === g.unlocked && !done;
           h += `<button class="lvl${locked ? ' locked' : ''}${done ? ' done' : ''}${cur ? ' cur' : ''}" data-act="play" data-level="${n}">

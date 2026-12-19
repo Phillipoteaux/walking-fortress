@@ -191,7 +191,7 @@ body[data-state="travel"] #bar, body[data-state="travel"] #hud { visibility: hid
   background: linear-gradient(rgba(18,11,6,.92) 0, rgba(18,11,6,.2) 34%, rgba(18,11,6,.0) 55%, rgba(18,11,6,.88) 100%); }
 .logo { margin-top: 6vh; }
 .logo small { display: block; letter-spacing: 6px; color: var(--brass-l); font-size: 13px; }
-.logo h1 { margin: 4px 0 0; font-size: clamp(36px, 11vw, 56px); line-height: .95; color: var(--cream); text-shadow: 0 3px 0 #6b3d10, 0 6px 14px #000; }
+.logo h1 { margin: 64px 0 0; font-size: clamp(36px, 11vw, 56px); line-height: .95; color: var(--cream); text-shadow: 0 3px 0 #6b3d10, 0 6px 14px #000; }
 .logo h1 span { color: var(--brass-l); }
 .title-btns { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 4vh; }
 .title-btns .btn { font-size: 17px; min-height: 52px; }

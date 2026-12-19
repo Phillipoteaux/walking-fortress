@@ -58,8 +58,8 @@
   };
 
   // Augmentation du prix à chaque niveau
-  // 1.25 = +25 % par niveau
-  B.TROOP_RECRUIT_GROWTH = 1.25;
+  // 1.10 = +10 % par niveau
+  B.TROOP_RECRUIT_GROWTH = 1.10;
 
   // Prix de recrutement selon le niveau actuel
   B.troopRecruitCost = (type, lvl) => {
@@ -96,7 +96,7 @@
     },
     rempart: {
       name: 'Rempart', desc: 'Mur très résistant qui attire les attaques ennemies.',
-      hp: 320, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 0.9,
+      hp: 520, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 0.9,
     },
   };
   B.buildingOrder = ['canon', 'huile', 'rempart'];
