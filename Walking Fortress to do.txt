@@ -1,0 +1,15 @@
+Prochaine etpaes
+
+In game :
+- L'ajout de troupes coute des cristaux : 5 pour les récolteurs, 15 pour les lanciers et 25 pour les arbalétriers. Les détruire rend la moitié des ressources.
+
+- Cliquer sur un ennemie permet de le focus avec les troupes et les bâtiments défensifs. Si l'ennemi est hors de portée, les troupes peuvent se déplacer vers lui.
+
+- Augmenter distance d'attaque des arbalétriers et des canons
+
+- Augmenter degat et taille de zone du lance huile + renommer
+
+- Revoir texture bouton pour cohérence
+
+- Add evenement selon les terrain
+

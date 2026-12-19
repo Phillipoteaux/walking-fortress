@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1c120b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Walking Fortress</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body data-state="title">
+  <div id="app">
+
+    <!-- In game -->
+    <!-- Bandeau du haut : niveau, vague, ressources, pause, PV de la forteresse -->
+    <header id="hud">
+      <div class="hud-row">
+        <div class="hud-level"><b id="hud-level">Niveau 1</b><span id="hud-wave">Préparation</span></div>
+        <div class="hud-res">
+          <span class="res" title="Bouts de ferraille"><i class="ico ico-scrap"></i><b id="res-scrap">0</b></span>
+          <span class="res" title="Cristaux"><i class="ico ico-crystal"></i><b id="res-crystal">0</b></span>
+        </div>
+        <button id="btn-pause" class="btn icon" aria-label="Pause">❚❚</button>
+      </div>
+      <div class="hp-wrap"><div class="hp-bar"><div id="hp-fill" class="hp-fill"></div></div><span id="hp-text">Forteresse</span></div>
+    </header>
+
+    <!-- Zone de jeu (canvas 2D) -->
+    <main id="stage">
+      <canvas id="game"></canvas>
+      <div id="travel-label" class="travel-label"></div>
+      <div id="toast" class="toast"></div>
+    </main>
+
+    <!-- Barre du bas : actions de gestion + lancement des vagues -->
+    <footer id="bar">
+      <button id="btn-troops" class="btn">Troupes</button>
+      <button id="btn-town" class="btn">Forteresse</button>
+      <!-- <button id="btn-auto" class="btn">Récolte auto</button> -->
+      <button id="btn-go" class="btn primary">Vague</button>
+    </footer>
+
+    <!-- Panneaux (feuille du bas) et fenêtres modales -->
+    <div id="sheet-backdrop" class="hidden"></div>
+    <section id="sheet" class="hidden"></section>
+    <div id="modal" class="hidden"><div id="modal-box"></div></div>
+
+    <!-- Écrans plein cadre -->
+    <section id="screen-title" class="screen hidden"></section>
+    <section id="screen-map" class="screen hidden"></section>
+  </div>
+
+  <!-- Config -->
+  <script src="js/core/utils.js"></script>
+  <script src="js/config/constants.js"></script>
+  <script src="js/config/balance.js"></script>
+  <script src="js/config/levels.js"></script>
+  <script src="js/core/save.js"></script>
+  <!-- Entités -->
+  <script src="js/entities/enemy.js"></script>
+  <script src="js/entities/troop.js"></script>
+  <script src="js/entities/building.js"></script>
+  <script src="js/entities/projectile.js"></script>
+  <script src="js/entities/drop.js"></script>
+  <!-- Logique de jeu -->
+  <script src="js/game/game.js"></script>
+  <script src="js/game/battle.js"></script>
+  <!-- Rendu -->
+  <script src="js/render/scenery.js"></script>
+  <script src="js/render/fortress-draw.js"></script>
+  <script src="js/render/sprites.js"></script>
+  <script src="js/render/renderer.js"></script>
+  <!-- Interface + boucle principale -->
+  <script src="js/ui/panels.js"></script>
+  <script src="js/ui/screens.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

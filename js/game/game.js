@@ -1,0 +1,138 @@
+/**
+ * game.js — État PERSISTANT du joueur (ressources, hôtel de ville, troupes,
+ * bâtiments, progression) et toutes les actions de gestion de la base.
+ *
+ * Aucune dépendance au DOM ni au canvas : testable en Node (voir tools/simulate.js).
+ * Chaque action renvoie { ok: bool, msg: string }.
+ */
+(function (WF) {
+  'use strict';
+  const B = WF.Balance;
+
+  const ok = () => ({ ok: true });
+  const fail = (msg) => ({ ok: false, msg });
+
+  class GameState {
+    constructor(data) {
+      this.stock = { scrap: B.START.scrap, crystal: B.START.crystal };
+      this.th = 1;                                              // niveau de l'hôtel de ville (1..3)
+      this.troopCounts = { lancier: 3, arbaletier: 3, recolteur: 1 };
+      this.troopLevels = { lancier: 1, arbaletier: 1, recolteur: 1 };
+      // 7 emplacements max ; chacun vaut null ou { id, type, level, spent }
+      this.slots = [null, null, null, null, null, null, null];
+      this.nextId = 1;
+      this.unlocked = 1;                                        // plus haut niveau jouable
+      this.completed = {};                                      // niveaux terminés
+      this.settings = { autoCollect: true };
+
+      if (data) Object.assign(this, JSON.parse(JSON.stringify(data)));
+      else this.slots[0] = { id: this.nextId++, type: 'canon', level: 1, spent: 0 }; // canon offert
+    }
+
+    toJSON() {
+      const { stock, th, troopCounts, troopLevels, slots, nextId, unlocked, completed, settings } = this;
+      return { stock, th, troopCounts, troopLevels, slots, nextId, unlocked, completed, settings };
+    }
+
+    /* ----------------------------- Valeurs dérivées ----------------------------- */
+    slotCount() { return B.TH.slots[this.th - 1]; }
+    capacity() { return B.TH.capacity[this.th - 1]; }
+    maxUnitLevel() { return B.TH.maxUnitLevel[this.th - 1]; }
+    fortHp() { return B.TH.hp[this.th - 1]; }
+    usedCapacity() { return this.troopCounts.lancier + this.troopCounts.arbaletier + this.troopCounts.recolteur; }
+
+    canAfford(cost) {
+      return this.stock.scrap >= (cost.scrap || 0) && this.stock.crystal >= (cost.crystal || 0);
+    }
+    spend(cost) { this.stock.scrap -= cost.scrap || 0; this.stock.crystal -= cost.crystal || 0; }
+    add(type, n) { this.stock[type] += n; }
+
+    /** Niveau de départ d'un nouveau bâtiment : rattrape une partie du niveau des existants. */
+    newBuildingLevel() {
+      const top = this.slots.reduce((m, s) => (s ? Math.max(m, s.level) : m), 1);
+      return Math.max(1, Math.floor(top * 0.7));
+    }
+
+    /* -------------------------------- Troupes ---------------------------------- */
+    upgradeTroop(type) {
+      const lvl = this.troopLevels[type];
+      if (lvl >= this.maxUnitLevel()) return fail('Niveau max : améliore l\u2019hôtel de ville');
+      const cost = B.troopUpgradeCost(type, lvl);
+      if (!this.canAfford(cost)) return fail('Pas assez de cristaux');
+      this.spend(cost);
+      this.troopLevels[type]++;
+      return ok();
+    }
+
+    /** delta = +1 / -1 : change l'effectif d'un type de troupe (dans la limite de la capacité). */
+    changeTroopCount(type, delta) {
+      const n = this.troopCounts[type] + delta;
+      if (n < 0) return fail('Aucune troupe à retirer');
+      if (delta > 0 && this.usedCapacity() >= this.capacity()) return fail('Forteresse pleine : améliore l\u2019hôtel de ville');
+      this.troopCounts[type] = n;
+      return ok();
+    }
+
+    /* ------------------------------- Bâtiments --------------------------------- */
+    buildAt(i, type) {
+      if (i >= this.slotCount()) return fail('Emplacement verrouillé');
+      if (this.slots[i]) return fail('Emplacement occupé');
+      const lvl = this.newBuildingLevel();
+      const cost = B.buildCost(type, lvl);
+      if (!this.canAfford({ scrap: cost })) return fail('Pas assez de ferraille');
+      this.spend({ scrap: cost });
+      this.slots[i] = { id: this.nextId++, type, level: lvl, spent: cost };
+      return ok();
+    }
+
+    /** Déplace un bâtiment vers l'emplacement `to` (échange si occupé) en conservant ses niveaux. */
+    moveBuilding(from, to) {
+      if (to >= this.slotCount() || from >= this.slotCount()) return fail('Emplacement verrouillé');
+      if (!this.slots[from]) return fail('Rien à déplacer');
+      const tmp = this.slots[to];
+      this.slots[to] = this.slots[from];
+      this.slots[from] = tmp;
+      return ok();
+    }
+
+    upgradeBuilding(i) {
+      const s = this.slots[i];
+      if (!s) return fail('Aucun bâtiment');
+      if (s.level >= this.maxUnitLevel()) return fail('Niveau max : améliore l\u2019hôtel de ville');
+      const cost = B.buildingUpgradeCost(s.type, s.level);
+      if (!this.canAfford(cost)) return fail('Pas assez de ferraille');
+      this.spend(cost);
+      s.level++; s.spent += cost.scrap;
+      return ok();
+    }
+
+    /** Supprime un bâtiment et rembourse une partie de la ferraille investie. */
+    removeBuilding(i) {
+      const s = this.slots[i];
+      if (!s) return fail('Aucun bâtiment');
+      const refund = Math.floor(s.spent * B.REFUND_RATIO);
+      this.stock.scrap += refund;
+      this.slots[i] = null;
+      return { ok: true, refund };
+    }
+
+    /* ------------------------------ Hôtel de ville ------------------------------ */
+    thCost() { return this.th >= 3 ? null : B.TH.upgrade[this.th - 1]; }
+    upgradeTH() {
+      const cost = this.thCost();
+      if (!cost) return fail('Hôtel de ville au niveau maximum');
+      if (!this.canAfford(cost)) return fail('Ressources insuffisantes');
+      this.spend(cost);
+      this.th++;
+      return ok();
+    }
+
+    /* ------------------------------- Progression ------------------------------- */
+    completeLevel(levelNo) {
+      this.completed[levelNo] = true;
+      this.unlocked = Math.max(this.unlocked, Math.min(WF.Levels.LEVEL_COUNT, levelNo + 1));
+    }
+  }
+
+  WF.GameState = GameState;
+})(window.WF = window.WF || {});

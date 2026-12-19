@@ -1,0 +1,128 @@
+/**
+ * balance.js — TOUS les chiffres d'équilibrage du jeu sont ici.
+ * (stats de base, courbes de croissance, coûts, butin, hôtel de ville...)
+ *
+ * Règle clé : les monstres gagnent 1 niveau par vague -> 30 niveaux de monstres
+ * sur l'ensemble du jeu, ce qui correspond au niveau max des troupes/bâtiments.
+ */
+(function (WF) {
+  'use strict';
+  const B = {};
+
+  B.LEVEL_MAX = 30;
+
+  /** Multiplicateur de stats (PV, dégâts) pour un niveau donné : +12 % du niveau 1 par niveau. */
+  B.growth = (lvl) => 1 + 0.12 * (lvl - 1);
+
+  /* ------------------------- Hôtel de ville / forteresse ------------------------- */
+  B.TH = {
+    slots: [3, 5, 7],           // emplacements de bâtiments par niveau de ville
+    capacity: [10, 15, 20],     // soldats accueillis
+    maxUnitLevel: [10, 20, 30], // niveau max des troupes/bâtiments
+    hp: [900, 1500, 2400],      // points de vie de la forteresse
+    // coût pour passer au niveau suivant (index = niveau actuel - 1)
+    upgrade: [
+      { scrap: 220, crystal: 220 },
+      { scrap: 650, crystal: 650 },
+    ],
+  };
+
+  /* --------------------------------- Troupes ------------------------------------- */
+  B.troops = {
+    lancier: {
+      name: 'Lancier', desc: 'Mêlée. Tient la ligne de front et protège la forteresse.',
+      hp: 70, dmg: 9, interval: 0.8, range: 20, speed: 58, aggro: 125, leash: 190,
+      radius: 6.5, costMul: 1.0,
+    },
+    arbaletier: {
+      name: 'Arbalétier', desc: 'Tire à distance depuis les remparts de la forteresse.',
+      hp: 42, dmg: 12, interval: 1.1, range: 125, speed: 50, projSpeed: 320,
+      radius: 6, costMul: 1.1,
+    },
+    recolteur: {
+      name: 'Récolteur', desc: 'Ramasse le butin laissé au sol par les monstres.',
+      hp: 38, dmg: 0, speed: 88, radius: 6, costMul: 0.8,
+    },
+  };
+  B.troopOrder = ['lancier', 'arbaletier', 'recolteur'];
+
+  /* ------------------------ Bâtiments défensifs (déplaçables) --------------------- */
+  B.buildings = {
+    canon: {
+      name: 'Canon', desc: 'Gros dégâts à distance, explosion en zone.',
+      hp: 160, dmg: 30, interval: 2.0, range: 155, splash: 26, radius: 16,
+      buildCost: 45, costMul: 1.2,
+    },
+    huile: {
+      name: 'Lance-huile', desc: 'Nappe d\u2019huile brûlante : dégâts continus (ignore l\u2019armure) et ralentit.',
+      hp: 130, dmg: 7, tick: 0.5, duration: 3, interval: 2.6, range: 115, puddle: 34, slow: 0.45,
+      radius: 16, buildCost: 60, costMul: 1.1,
+    },
+    rempart: {
+      name: 'Rempart', desc: 'Mur très résistant qui attire les attaques ennemies.',
+      hp: 320, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 0.9,
+    },
+  };
+  B.buildingOrder = ['canon', 'huile', 'rempart'];
+
+  /* ---------------------------------- Ennemis ------------------------------------- */
+  B.enemies = {
+    rampant: {
+      name: 'Rampant', kind: 'melee', armored: false,
+      hp: 42, dmg: 6, interval: 1.0, speed: 40, range: 14, radius: 8, armor: 0, drop: 'crystal',
+    },
+    brute: {
+      name: 'Brute cuirassée', kind: 'melee', armored: true,
+      hp: 140, dmg: 12, interval: 1.2, speed: 30, range: 16, radius: 11, armor: 0.35, drop: 'scrap',
+    },
+    cracheur: {
+      name: 'Cracheur', kind: 'ranged', armored: false,
+      hp: 30, dmg: 7, interval: 1.5, speed: 36, range: 105, radius: 7, armor: 0, drop: 'crystal', projSpeed: 170,
+    },
+    artilleur: {
+      name: 'Artilleur cuirassé', kind: 'ranged', armored: true,
+      hp: 95, dmg: 15, interval: 2.1, speed: 26, range: 130, radius: 10, armor: 0.3, drop: 'scrap', projSpeed: 150,
+    },
+    boss: {
+      name: 'Colosse', kind: 'boss', armored: true,
+      hp: 1100, dmg: 40, interval: 1.7, speed: 22, range: 36, radius: 30, armor: 0.2,
+      stompInterval: 7, stompRadius: 75, stompMul: 0.8,
+    },
+  };
+
+  /* ------------------------------ Coûts et récompenses ---------------------------- */
+  /** Coût (cristaux) pour faire passer un type de troupe de `lvl` à `lvl+1`. */
+  B.troopUpgradeCost = (type, lvl) => ({
+    crystal: Math.round(10 * Math.pow(1.14, lvl - 1) * B.troops[type].costMul),
+  });
+  /** Coût (bouts de ferraille) pour améliorer un bâtiment de `lvl` à `lvl+1`. */
+  B.buildingUpgradeCost = (type, lvl) => ({
+    scrap: Math.round(14 * Math.pow(1.14, lvl - 1) * B.buildings[type].costMul),
+  });
+  /** Coût de construction d'un nouveau bâtiment, qui démarre au niveau `startLvl`. */
+  B.buildCost = (type, startLvl) => Math.round(B.buildings[type].buildCost * Math.pow(1.14, startLvl - 1));
+
+  /** Valeur d'un butin laissé par un monstre de niveau `lvl`. */
+  B.dropValue = (kind, lvl) => (kind === 'crystal' ? 2 + Math.floor(lvl * 0.45) : 4 + Math.floor(lvl * 1.3));
+
+  /** Bonus de fin de niveau. */
+  B.levelBonus = (levelNo) => {
+    const k = levelNo * 3;
+    return { scrap: 25 + 9 * k, crystal: 15 + 4 * k };
+  };
+
+  /** Extraction passive pendant les vagues (la forteresse est posée et fore le sol). */
+  B.extraction = (k) => ({ every: 6, scrap: 1 + Math.floor(k * 0.25), crystal: 1 + Math.floor(k * 0.25) });
+
+  /** Stats (PV, dégâts) d'une troupe / d'un bâtiment à un niveau donné. */
+  B.troopStats = (type, lvl) => ({ hp: B.troops[type].hp * B.growth(lvl), dmg: B.troops[type].dmg * B.growth(lvl) });
+  B.buildingStats = (type, lvl) => ({ hp: B.buildings[type].hp * B.growth(lvl), dmg: (B.buildings[type].dmg || 0) * B.growth(lvl) });
+
+  /** Part remboursée quand on supprime un bâtiment. */
+  B.REFUND_RATIO = 0.5;
+
+  /** Ressources au démarrage d'une nouvelle partie. */
+  B.START = { scrap: 120, crystal: 60 };
+
+  WF.Balance = B;
+})(window.WF = window.WF || {});

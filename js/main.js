@@ -1,0 +1,159 @@
+/**
+ * main.js — Point d'entrée : état global de l'application, boucle de jeu,
+ * gestion des touches (tap sur le canvas) et enchaînement des écrans.
+ *
+ * États : title -> map -> travel (la forteresse marche) -> battle -> (map | suite)
+ */
+(function (WF) {
+  'use strict';
+  const C = WF.Const, L = WF.Levels, U = WF.Utils;
+  const $ = (id) => document.getElementById(id);
+
+  const App = {
+    state: 'title', game: null, battle: null, travel: null, renderer: null,
+    levelNo: 1, speed: 1, selectedSlot: null, time: 0, last: 0, saveT: 0, hinted: false,
+
+    init() {
+      this.game = new WF.GameState(WF.Save.load());
+      this.renderer = new WF.Renderer($('game'));
+      WF.Panels.init(this); WF.Screens.init(this);
+
+      window.addEventListener('resize', () => this.onResize());
+      window.addEventListener('pagehide', () => this.save());
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { this.save(); if (this.battle && this.battle.phase === 'wave' && !WF.Panels.isOpen()) WF.Panels.open('pause'); }
+      });
+      this.bindControls();
+      this.onResize();
+      WF.Screens.showTitle();
+      requestAnimationFrame((ts) => { this.last = ts; this.tick(ts); });
+    },
+
+    setState(s) { this.state = s; document.body.dataset.state = s; },
+
+    onResize() {
+      this.renderer.resize();
+      if (this.state === 'title' || this.state === 'map') this.renderer.setWorld(this.renderer.idealWorld());
+    },
+
+    save() { WF.Save.save(this.game.toJSON()); },
+    toast(m) { WF.Screens.toast(m); },
+    resetGame() { WF.Save.clear(); this.game = new WF.GameState(); this.battle = null; this.save(); },
+
+    /* ------------------------------- Contrôles ------------------------------- */
+    
+    bindControls() {
+      $('btn-troops').addEventListener('click', () => this.battle && WF.Panels.open('troops'));
+      $('btn-town').addEventListener('click', () => this.battle && WF.Panels.open('town'));
+      $('btn-pause').addEventListener('click', () => this.battle && WF.Panels.open('pause'));
+      // $('btn-auto').addEventListener('click', () => { this.game.settings.autoCollect = !this.game.settings.autoCollect; this.save(); });
+      $('btn-go').addEventListener('click', () => {
+        const b = this.battle; if (!b) return;
+        if (b.phase === 'prep' || b.phase === 'intermission') { WF.Panels.close(); b.startWave(); }
+        else if (b.phase === 'wave') this.speed = this.speed === 1 ? 2 : 1;
+      });
+
+      // Tap sur le canvas (on ignore les glissements)
+      const cv = $('game'); let down = null;
+      cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+      cv.addEventListener('pointerup', (e) => {
+        if (!down) return;
+        const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null;
+        if (moved < 12) {
+        const pos = this.renderer.toWorld(e.clientX, e.clientY);
+
+      setTimeout(() => {
+        this.onTap(pos);
+      }, 0);
+}
+      });
+    },
+
+    onTap(p) {
+      if (this.state === 'travel' && this.travel && this.travel.t < this.travel.dur * 0.75) { this.travel.t = this.travel.dur * 0.75; return; }
+      const b = this.battle;
+      if (this.state !== 'battle' || !b || b.phase === 'victory' || b.phase === 'defeat') return;
+      // 1) butin au sol -> envoie un récolteur
+      let best = null, bd = C.DROP_PICK_RADIUS + 6;
+      for (const d of b.drops) { const k = U.dist(p.x, p.y, d.x, d.y); if (k < bd) { bd = k; best = d; } }
+      if (best) { if (!b.sendHarvester(best)) this.toast('Aucun récolteur disponible'); return; }
+      // 2) emplacement de bâtiment
+      const slots = b.world.slots;
+      for (let i = 0; i < slots.length; i++) if (U.dist(p.x, p.y, slots[i].x, slots[i].y) < C.SLOT_RADIUS + 4) { WF.Panels.open('slot', i); return; }
+      // 3) forteresse (hôtel de ville)
+      if (U.dist(p.x, p.y, b.fort.x, b.fort.y) < C.FORT_RADIUS + 8) WF.Panels.open('town');
+    },
+
+    /** Après une action de gestion : resynchronise le combat, sauvegarde, rafraîchit. */
+    afterEdit(res) {
+      if (res && !res.ok) this.toast(res.msg);
+      if (this.battle) this.battle.syncAll();
+      this.save(); WF.Panels.render(); WF.Screens.updateHud();
+    },
+
+    /* --------------------------- Enchaînement des écrans --------------------------- */
+    startLevel(n) {
+      WF.Panels.close(); WF.Screens.hideAll();
+      this.levelNo = n; this.battle = null; this.speed = 1;
+      this.renderer.setWorld(this.renderer.idealWorld());
+      const region = L.regionOf(n);
+      this.travel = { t: 0, dur: 3.4, region, scroll: 0 };
+      this.setState('travel');
+      WF.Screens.travelLabel(region.name, `En route vers : ${L.name(n)}`);
+    },
+
+    beginBattle() {
+      this.travel = null; WF.Screens.travelLabel(null);
+      this.battle = new WF.Battle(this.game, this.levelNo, this.renderer.world, (type, res) => this.onBattleEnd(type, res));
+      this.setState('battle');
+      if (!this.hinted) { this.hinted = true; this.toast('Touche un emplacement pour construire, la forteresse pour l\u2019améliorer'); }
+    },
+
+    onBattleEnd(type, res) {
+      this.save();
+      setTimeout(() => { if (this.battle && this.battle.phase === type) { WF.Panels.close(); WF.Screens.showResult(type, res); } }, type === 'victory' ? 1200 : 900);
+    },
+
+    quitToMap() { this.save(); this.battle = null; this.travel = null; WF.Screens.travelLabel(null); WF.Screens.showMap(); },
+
+    /* ---------------------------------- Boucle ---------------------------------- */
+    tick(ts) {
+      const dt = Math.min(0.05, Math.max(0, (ts - this.last) / 1000)); this.last = ts; this.time += dt;
+      const r = this.renderer;
+
+      if (this.state === 'travel') {
+        const tr = this.travel; tr.t += dt;
+        const k = tr.t / tr.dur, walkEnd = 0.75;
+        let walk = 1, planted = 0, lift = 0, dust = 0, shake = 0;
+        if (k < walkEnd) tr.scroll += dt * 110;
+        else {                                   // atterrissage : les pattes se posent
+          const p = Math.min(1, (k - walkEnd) / (1 - walkEnd));
+          walk = 1 - p; planted = p; lift = (1 - p) * 0.6; dust = p > 0.6 ? (p - 0.6) / 0.4 : 0; shake = p > 0.55 && p < 0.8 ? 0.4 : 0;
+          tr.scroll += dt * 110 * walk;
+        }
+        r.drawTravel({ region: tr.region, time: this.time, scroll: tr.scroll, walk, planted, lift, dust, shake, th: this.game.th });
+        if (tr.t >= tr.dur) this.beginBattle();
+
+      } else if (this.state === 'battle' && this.battle) {
+        const b = this.battle;
+        const frozen = WF.Panels.isOpen() && b.phase === 'wave';   // un panneau ouvert met la vague en pause
+        if (!frozen) {
+          let sim = dt * (b.phase === 'wave' ? this.speed : 1);
+          while (sim > 0) { const step = Math.min(sim, 1 / 30); b.update(step); sim -= step; }
+        }
+        r.drawBattle(b, { time: this.time, selectedSlot: this.selectedSlot });
+        WF.Screens.updateHud();
+
+      } else {                                    // titre / carte : fond animé
+        const region = L.regionOf(Math.min(this.game.unlocked, L.LEVEL_COUNT));
+        r.drawTravel({ region, time: this.time, scroll: this.time * 45, walk: 1, planted: 0, th: this.game.th });
+      }
+
+      this.saveT += dt; if (this.saveT > 5) { this.saveT = 0; this.save(); }
+      requestAnimationFrame((t2) => this.tick(t2));
+    },
+  };
+
+  WF.App = App;
+  window.addEventListener('DOMContentLoaded', () => App.init());
+})(window.WF = window.WF || {});

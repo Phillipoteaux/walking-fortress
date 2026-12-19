@@ -1,0 +1,67 @@
+/**
+ * building.js — Bâtiments défensifs déplaçables : canon, lance-huile, rempart.
+ *
+ * L'objet runtime est lié à un "slot" de l'état du jeu par son `id` : il garde ses
+ * PV / sa cadence quand on l'améliore ou le déplace.
+ */
+(function (WF) {
+  'use strict';
+  const B = WF.Balance;
+
+  const Building = {
+    create(slotObj, index, pos) {
+      const d = B.buildings[slotObj.type];
+      const bd = {
+        kind: 'building', id: slotObj.id, type: slotObj.type, def: d, level: 0, slot: index,
+        x: pos.x, y: pos.y, r: d.radius, hp: 1, maxHp: 1, dmg: 0,
+        cd: 0, disabled: false, aim: -Math.PI / 2, flash: 0, recoil: 0,
+      };
+      Building.applyLevel(bd, slotObj.level, true);
+      return bd;
+    },
+
+    applyLevel(bd, level, full) {
+      const s = B.buildingStats(bd.type, level);
+      const ratio = full ? 1 : bd.hp / bd.maxHp;
+      bd.level = level; bd.maxHp = s.hp; bd.hp = s.hp * ratio; bd.dmg = s.dmg;
+    },
+
+    update(bd, dt, b) {
+      bd.cd -= dt;
+      if (bd.flash > 0) bd.flash -= dt;
+      if (bd.recoil > 0) bd.recoil -= dt;
+      if (bd.disabled) return;
+      const d = bd.def;
+
+      if (bd.type === 'rempart') {
+        bd.hp = Math.min(bd.maxHp, bd.hp + bd.maxHp * d.regen * dt);
+        return;
+      }
+      const e = b.nearestEnemy(bd.x, bd.y, d.range);
+      if (!e) return;
+      bd.aim = Math.atan2(e.y - bd.y, e.x - bd.x);
+      if (bd.cd > 0) return;
+
+      const mx = bd.x + Math.cos(bd.aim) * 16, my = bd.y + Math.sin(bd.aim) * 16;
+      bd.cd = d.interval; bd.recoil = 0.2;
+      if (bd.type === 'canon') {
+        // Tir anticipé : on vise là où l'ennemi sera à l'arrivée du boulet
+        const dist = Math.hypot(e.x - bd.x, e.y - bd.y), flight = dist / 260;
+        b.addProjectile({
+          kind: 'ball', team: 'player', x: mx, y: my, tx: e.x + e.vx * flight, ty: e.y + e.vy * flight,
+          speed: 260, dmg: bd.dmg, splash: d.splash,
+        });
+        b.puff(mx, my, '#9a9a9a', 4);
+      } else { // lance-huile
+        const dist = Math.hypot(e.x - bd.x, e.y - bd.y), flight = dist / 200;
+        b.addProjectile({
+          kind: 'flask', team: 'player', x: mx, y: my, tx: e.x + e.vx * flight, ty: e.y + e.vy * flight,
+          speed: 200, dmg: bd.dmg,
+          puddle: { r: d.puddle, dmg: bd.dmg, tick: d.tick, duration: d.duration, slow: d.slow },
+        });
+      }
+    },
+  };
+
+  WF.Building = Building;
+})(window.WF = window.WF || {});

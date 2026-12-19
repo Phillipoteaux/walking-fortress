@@ -1,0 +1,134 @@
+/**
+ * screens.js — Écrans plein cadre (titre, carte des régions), HUD, fenêtre de
+ * résultat et messages (toast). Tout le DOM "hors canvas" est ici.
+ */
+(function (WF) {
+  'use strict';
+  const B = WF.Balance, L = WF.Levels, U = WF.Utils;
+  const $ = (id) => document.getElementById(id);
+
+  const Screens = {
+    init(app) {
+      this.app = app;
+      this.hud = { level: $('hud-level'), wave: $('hud-wave'), scrap: $('res-scrap'), crystal: $('res-crystal'), fill: $('hp-fill'), hp: $('hp-text'), go: $('btn-go'), auto: $('btn-auto') };
+      this.cache = {};
+      this.title = $('screen-title'); this.map = $('screen-map'); this.modal = $('modal'); this.toastEl = $('toast'); this.travelEl = $('travel-label');
+
+      this.title.addEventListener('click', (e) => this.onClick(e));
+      this.map.addEventListener('click', (e) => this.onClick(e));
+      $('modal-box').addEventListener('click', (e) => this.onClick(e));
+    },
+
+    onClick(e) {
+      const b = e.target.closest('[data-act]'); if (!b) return;
+      const app = this.app, d = b.dataset;
+      switch (d.act) {
+        case 'map': this.showMap(); break;
+        case 'play': if (+d.level <= app.game.unlocked) app.startLevel(+d.level); break;
+        case 'title': this.showTitle(); break;
+        case 'new':
+          if (window.confirm('Effacer la sauvegarde et recommencer ?')) { app.resetGame(); this.showMap(); }
+          break;
+        case 'next': this.hideModal(); app.startLevel(app.levelNo + 1); break;
+        case 'retry': this.hideModal(); app.startLevel(app.levelNo); break;
+        case 'tomap': this.hideModal(); app.quitToMap(); break;
+      }
+    },
+
+    /* --------------------------------- Écrans --------------------------------- */
+    hideAll() { this.title.classList.add('hidden'); this.map.classList.add('hidden'); this.hideModal(); },
+
+    showTitle() {
+      this.hideAll(); this.app.setState('title');
+      const started = this.app.game.unlocked > 1 || Object.keys(this.app.game.completed).length;
+      this.title.innerHTML = `
+          <div class="logo"><!--<small>OSCAR · STUDIO</small>--><h1>WALKING<br><span>FORTRESS</span></h1></div> 
+        <div class="title-btns">
+          <button class="btn primary" data-act="map">${started ? 'Continuer' : 'Jouer'}</button>
+          ${started ? '<button class="btn alt" data-act="new">Nouvelle partie</button>' : ''}
+          <!-- <span class="tiny">Fais marcher ta forteresse de région en région, pose-la, et défends-la.</span> -->
+        </div>`;
+      this.title.classList.remove('hidden');
+    },
+
+    showMap() {
+      this.hideAll(); this.app.setState('map');
+      const g = this.app.game;
+      let h = `<div class="map-head"><button class="btn alt icon" data-act="title" aria-label="Retour">←</button><h2>Carte</h2>
+        <div class="hud-res"><span class="res"><i class="ico ico-scrap"></i><b>${U.fmt(g.stock.scrap)}</b></span><span class="res"><i class="ico ico-crystal"></i><b>${U.fmt(g.stock.crystal)}</b></span></div></div>
+        <p class="tiny" style="margin:0 0 10px">Hôtel de ville niv. ${g.th} · niveau max des unités : ${g.maxUnitLevel()}. Rejoue un niveau terminé pour farmer des ressources.</p>`;
+      for (const r of L.regions) {
+        const t = r.theme, first = L.monsterLevel(r.levels[0], 1), last = L.monsterLevel(r.levels[r.levels.length - 1], 3);
+        h += `<div class="region" style="background:linear-gradient(135deg, ${t.ground}, ${t.blotB})">
+          <h3>Région ${r.id + 1} — ${r.name}</h3><div class="sub">Monstres niveau ${first} à ${last}${r.levels.length === 1 ? ' · combat final' : ''}</div><div class="lvls">`;
+        for (const n of r.levels) {
+          const locked = n > g.unlocked, done = g.completed[n], cur = n === g.unlocked && !done;
+          h += `<button class="lvl${locked ? ' locked' : ''}${done ? ' done' : ''}${cur ? ' cur' : ''}" data-act="play" data-level="${n}">
+            <b>${locked ? '🔒' : n}</b><small>${locked ? 'Verrouillé' : L.name(n)}</small></button>`;
+        }
+        h += '</div></div>';
+      }
+      this.map.innerHTML = h;
+      this.map.classList.remove('hidden'); this.map.scrollTop = 0;
+    },
+
+    /* ----------------------------------- HUD ----------------------------------- */
+    /** Met à jour le HUD (appelé souvent : on n'écrit dans le DOM que si ça change). */
+    updateHud() {
+      const app = this.app, g = app.game, b = app.battle, h = this.hud, c = this.cache;
+      const set = (k, el, v) => { if (c[k] !== v) { c[k] = v; el.textContent = v; } };
+      set('scrap', h.scrap, U.fmt(g.stock.scrap)); set('crystal', h.crystal, U.fmt(g.stock.crystal));
+      if (!b) return;
+      set('lvl', h.level, `Niveau ${app.levelNo} · ${L.name(app.levelNo)}`);
+      const wave = { prep: 'Préparation', wave: `Vague ${b.wave} / ${L.WAVES} · monstres niv. ${b.mLevel}`, intermission: `Vague ${b.wave} repoussée`, victory: 'Victoire !', defeat: 'Défaite' }[b.phase];
+      set('wave', h.wave, wave);
+      const ratio = Math.max(0, b.fort.hp / b.fort.maxHp);
+      const w = (ratio * 100).toFixed(0) + '%';
+      if (c.hpw !== w) { c.hpw = w; h.fill.style.width = w; h.fill.style.background = ratio < 0.3 ? 'linear-gradient(#f08a7e,#c0392b)' : ratio < 0.6 ? 'linear-gradient(#f4d06f,#d89c2a)' : ''; }
+      set('hp', h.hp, `Forteresse ${Math.ceil(b.fort.hp)} / ${b.fort.maxHp}`);
+      // bouton principal
+      let label, disabled = false;
+      if (b.phase === 'prep') label = '▶ Vague 1';
+      else if (b.phase === 'intermission') label = `▶ Vague ${b.wave + 1}`;
+      else if (b.phase === 'wave') label = `Vitesse ×${app.speed}`;
+      else { label = '—'; disabled = true; }
+      set('go', h.go, label); h.go.disabled = disabled;
+      const auto = g.settings.autoCollect
+      // if (c.auto !== auto) { c.auto = auto; h.auto.classList.toggle('on', auto); h.auto.textContent = 'Récolte ' + (auto ? 'auto' : 'manuelle'); }
+    },
+
+    /* ------------------------------ Résultat / messages ------------------------------ */
+    showResult(type, res) {
+      const app = this.app, n = app.levelNo;
+      let h;
+      if (type === 'victory') {
+        const last = n >= L.LEVEL_COUNT;
+        h = `<h2>${last ? 'Victoire finale !' : 'Niveau terminé !'}</h2>
+          <p>${last ? 'Le Colosse du Cratère est vaincu. Ta forteresse ambulante est imprenable !' : `${L.name(n)} est sécurisé. La forteresse peut repartir.`}</p>
+          <div class="gain"><span><i class="ico ico-scrap"></i> +${U.fmt(res.gained.scrap)}</span><span><i class="ico ico-crystal"></i> +${U.fmt(res.gained.crystal)}</span></div>
+          <p class="tiny">dont bonus de fin de niveau : ${res.bonus.scrap} ferraille · ${res.bonus.crystal} cristaux</p>
+          <div class="stack">${last ? '' : '<button class="btn primary" data-act="next">Niveau suivant →</button>'}<button class="btn alt" data-act="tomap">Carte</button></div>`;
+      } else {
+        h = `<h2 class="bad">La forteresse est tombée</h2>
+          <p>Les ressources récoltées sont conservées : améliore tes défenses et réessaie.</p>
+          <div class="gain"><span><i class="ico ico-scrap"></i> +${U.fmt(res.gained.scrap)}</span><span><i class="ico ico-crystal"></i> +${U.fmt(res.gained.crystal)}</span></div>
+          <div class="stack"><button class="btn primary" data-act="retry">Réessayer</button><button class="btn alt" data-act="tomap">Carte</button></div>`;
+      }
+      $('modal-box').innerHTML = h;
+      this.modal.classList.remove('hidden');
+    },
+    hideModal() { this.modal.classList.add('hidden'); },
+
+    toast(msg) {
+      const el = this.toastEl; el.textContent = msg; el.classList.add('show');
+      clearTimeout(this._tt); this._tt = setTimeout(() => el.classList.remove('show'), 2200);
+    },
+
+    travelLabel(title, sub) {
+      if (!title) { this.travelEl.classList.remove('show'); return; }
+      this.travelEl.innerHTML = `<b>${title}</b><span>${sub}</span>`; this.travelEl.classList.add('show');
+    },
+  };
+
+  WF.Screens = Screens;
+})(window.WF = window.WF || {});

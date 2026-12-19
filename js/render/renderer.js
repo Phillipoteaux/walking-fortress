@@ -1,0 +1,146 @@
+/**
+ * renderer.js — Orchestration du dessin sur le canvas.
+ *
+ * Gère : mise à l'échelle (mobile, DPR, bandes noires), conversion écran -> monde,
+ * scène de combat, scène de voyage (forteresse qui marche), fond animé des menus.
+ */
+(function (WF) {
+  'use strict';
+  const C = WF.Const, S = WF.Sprites, U = WF.Utils;
+
+  class Renderer {
+    constructor(canvas) {
+      this.canvas = canvas; this.ctx = canvas.getContext('2d');
+      this.cw = 0; this.ch = 0; this.dpr = 1; this.scale = 1; this.ox = 0; this.oy = 0;
+      this.world = C.makeWorld(540);
+      this.scene = null;
+    }
+
+    /** Adapte le canvas à la zone visible (appelé au redimensionnement). */
+    resize() {
+      const r = this.canvas.parentElement.getBoundingClientRect();
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      this.cw = r.width; this.ch = r.height;
+      this.canvas.width = Math.round(this.cw * this.dpr); this.canvas.height = Math.round(this.ch * this.dpr);
+      this.canvas.style.width = this.cw + 'px'; this.canvas.style.height = this.ch + 'px';
+      this.fit();
+    }
+    fit() {
+      const w = this.world;
+      this.scale = Math.min(this.cw / w.W, this.ch / w.H);
+      this.ox = (this.cw - w.W * this.scale) / 2; this.oy = (this.ch - w.H * this.scale) / 2;
+    }
+    setWorld(world) { this.world = world; this.scene = null; this.fit(); }
+
+    /** Hauteur de monde idéale pour l'écran actuel (mobile : remplit l'écran). */
+    idealWorld() { return C.makeWorld((this.ch / Math.max(1, this.cw)) * C.W); }
+
+    /** Convertit des coordonnées écran (clientX/Y) en coordonnées du monde. */
+    toWorld(cx, cy) {
+      const r = this.canvas.getBoundingClientRect();
+      return { x: (cx - r.left - this.ox) / this.scale, y: (cy - r.top - this.oy) / this.scale };
+    }
+
+    /** Début d'image : efface, applique l'échelle et un éventuel tremblement. */
+    begin(shake) {
+      const ctx = this.ctx, k = this.scale * this.dpr;
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      ctx.fillStyle = '#1c120b'; ctx.fillRect(0, 0, this.cw, this.ch);
+      const sx = shake ? (Math.random() - 0.5) * shake * 10 : 0, sy = shake ? (Math.random() - 0.5) * shake * 10 : 0;
+      ctx.setTransform(k, 0, 0, k, this.ox * this.dpr + sx, this.oy * this.dpr + sy);
+      ctx.beginPath(); ctx.rect(0, 0, this.world.W, this.world.H); ctx.clip();
+    }
+
+    ensureScene(region) {
+      const w = this.world;
+      if (!this.scene || this.scene.region !== region || this.scene.H !== w.H) this.scene = WF.Scenery.build(region, w.W, w.H);
+    }
+
+    /* ============================== Combat ============================== */
+    drawBattle(b, view) {
+      const ctx = this.ctx, t = view.time, w = this.world;
+      this.begin(b.shake);
+      this.ensureScene(b.region);
+      WF.Scenery.draw(ctx, this.scene, 0, t, w.fc);
+
+      WF.FortressDraw.draw(ctx, w.fc.x, w.fc.y, { th: b.game.th, t, walk: 0, planted: 1, hpRatio: b.fort.hp / b.fort.maxHp, flash: b.fort.flash });
+
+      // emplacements (plateformes) puis bâtiments
+      const unlocked = b.game.slotCount();
+      const hint = b.phase === 'prep' || b.phase === 'intermission';
+      w.slots.forEach((pos, i) => {
+        S.drawSlot(ctx, pos, { locked: i >= unlocked, empty: !b.game.slots[i], hint, selected: view.selectedSlot === i, t });
+      });
+      for (const bd of b.buildings) S.drawBuilding(ctx, bd, w.fc);
+
+      for (const p of b.puddles) S.drawPuddle(ctx, p, t);
+      for (const d of b.drops) {
+
+        // Afficher uniquement les ressources au sol
+        if (!d.carriedBy && !d.gone) {
+          S.drawDrop(ctx, d, t);
+        }
+      }
+
+      // unités triées par profondeur (y) pour un rendu cohérent en vue plongeante
+      const units = [];
+      for (const tr of b.troops) if (!tr.dead) units.push(tr);
+      for (const e of b.enemies) units.push(e);
+      units.sort((a, c) => a.y - c.y);
+      for (const u of units) { if (u.kind === 'enemy') S.drawEnemy(ctx, u, b.region.theme, t); else S.drawTroop(ctx, u); }
+
+      for (const p of b.projectiles) S.drawProjectile(ctx, p);
+      for (const f of b.fx) S.drawFx(ctx, f);
+      for (const f of b.floats) S.drawFloat(ctx, f);
+
+      this.drawBossBar(b); this.drawBanner(b);
+    }
+
+    drawBossBar(b) {
+      const boss = b.enemies.find((e) => e.isBoss);
+      if (!boss) return;
+      const ctx = this.ctx, w = 240, x = (this.world.W - w) / 2, y = 10;
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - 2, y - 2, w + 4, 14);
+      ctx.fillStyle = '#d9453b'; ctx.fillRect(x, y, w * Math.max(0, boss.hp / boss.maxHp), 10);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(`COLOSSE  niv. ${boss.level}`, this.world.W / 2, y + 5.5);
+    }
+
+    drawBanner(b) {
+      if (!b.banner) return;
+      const ctx = this.ctx, a = Math.min(1, b.banner.t * 2);
+      ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      ctx.font = 'bold 24px Georgia, serif'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(30,18,10,.9)';
+      ctx.strokeText(b.banner.text, this.world.W / 2, this.world.H * 0.3); ctx.fillStyle = b.banner.color; ctx.fillText(b.banner.text, this.world.W / 2, this.world.H * 0.3);
+      ctx.font = '13px system-ui, sans-serif'; ctx.lineWidth = 3;
+      ctx.strokeText(b.banner.sub, this.world.W / 2, this.world.H * 0.3 + 22); ctx.fillStyle = '#fff'; ctx.fillText(b.banner.sub, this.world.W / 2, this.world.H * 0.3 + 22);
+      ctx.globalAlpha = 1;
+    }
+
+    /* ============================== Voyage / menus ============================== */
+    /**
+     * Forteresse qui marche sur un décor qui défile.
+     * @param o { region, time, walk (0..1), planted (0..1), th, label?, scroll }
+     */
+    drawTravel(o) {
+      const ctx = this.ctx, w = this.world;
+      this.begin(o.shake || 0);
+      this.ensureScene(o.region);
+      WF.Scenery.draw(ctx, this.scene, o.scroll, o.time, null);
+      // poussière soulevée par les pattes
+      if (o.walk > 0.2) {
+        for (let i = 0; i < 6; i++) {
+          const p = (o.time * 1.2 + i / 6) % 1, sx = i % 2 ? 1 : -1;
+          ctx.fillStyle = `rgba(230,210,170,${0.35 * (1 - p)})`; ctx.beginPath(); ctx.arc(w.fc.x + sx * (70 + (i % 3) * 8), w.fc.y + 60 + p * 40, 5 + p * 9, 0, 6.3); ctx.fill();
+        }
+      }
+      WF.FortressDraw.draw(ctx, w.fc.x, w.fc.y, { th: o.th, t: o.time, walk: o.walk, planted: o.planted, lift: o.lift, hpRatio: 1, flash: 0 });
+      if (o.dust) {   // onde de poussière à l'atterrissage
+        ctx.strokeStyle = `rgba(240,220,180,${0.7 * (1 - o.dust)})`; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(w.fc.x, w.fc.y + 10, 90 + o.dust * 120, 70 + o.dust * 90, 0, 0, 6.3); ctx.stroke();
+      }
+    }
+  }
+
+  WF.Renderer = Renderer;
+})(window.WF = window.WF || {});
