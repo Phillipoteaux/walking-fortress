@@ -16,7 +16,7 @@
     constructor(data) {
       this.stock = { scrap: B.START.scrap, crystal: B.START.crystal };
       this.th = 1;                                              // niveau de l'hôtel de ville (1..3)
-      this.troopCounts = { lancier: 3, arbaletier: 3, recolteur: 1 };
+      this.troopCounts = { lancier: 1, arbaletier: 0, recolteur: 1 };
       this.troopLevels = { lancier: 1, arbaletier: 1, recolteur: 1 };
       // 7 emplacements max ; chacun vaut null ou { id, type, level, spent }
       this.slots = [null, null, null, null, null, null, null];
@@ -64,14 +64,74 @@
       return ok();
     }
 
-    /** delta = +1 / -1 : change l'effectif d'un type de troupe (dans la limite de la capacité). */
-    changeTroopCount(type, delta) {
-      const n = this.troopCounts[type] + delta;
-      if (n < 0) return fail('Aucune troupe à retirer');
-      if (delta > 0 && this.usedCapacity() >= this.capacity()) return fail('Forteresse pleine : améliore l\u2019hôtel de ville');
-      this.troopCounts[type] = n;
-      return ok();
+    /** 
+   * Recrutement et suppression des troupes.
+   * delta = +1 : recruter
+   * delta = -1 : supprimer
+   */
+  changeTroopCount(type, delta) {
+
+    // Vérifier que le type de troupe existe
+    if (!(type in B.troops) || !(type in this.troopCounts)) {
+      return fail('Type de troupe inconnu');
     }
+
+    // Niveau actuel de la troupe
+    const lvl = this.troopLevels[type];
+
+    // =====================================
+    // RECRUTEMENT
+    // =====================================
+
+    if (delta === 1) {
+
+      // Vérifier la capacité de la forteresse
+      if (this.usedCapacity() >= this.capacity()) {
+        return fail('Forteresse pleine : améliore l’hôtel de ville');
+      }
+
+      // Calculer le prix selon le niveau
+      const cost = B.troopRecruitCost(type, lvl);
+
+      // Vérifier les cristaux disponibles
+      if (!this.canAfford({ crystal: cost })) {
+        return fail(`Pas assez de cristaux (${cost} requis)`);
+      }
+
+      // Déduire les cristaux
+      this.spend({ crystal: cost });
+
+      // Ajouter la troupe
+      this.troopCounts[type]++;
+
+      return { ok: true, cost };
+    }
+
+    // =====================================
+    // SUPPRESSION / REMBOURSEMENT
+    // =====================================
+
+    if (delta === -1) {
+
+      // Vérifier qu'une troupe peut être supprimée
+      if (this.troopCounts[type] <= 0) {
+        return fail('Aucune troupe à retirer');
+      }
+
+      // Calculer le remboursement
+      const refund = B.troopRefund(type, lvl);
+
+      // Retirer la troupe
+      this.troopCounts[type]--;
+
+      // Rendre les cristaux
+      this.add('crystal', refund);
+
+      return { ok: true, refund };
+    }
+
+    return fail('Modification d’effectif invalide');
+  }
 
     /* ------------------------------- Bâtiments --------------------------------- */
     buildAt(i, type) {

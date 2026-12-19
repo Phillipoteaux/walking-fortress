@@ -30,13 +30,13 @@
   /* --------------------------------- Troupes ------------------------------------- */
   B.troops = {
     lancier: {
-      name: 'Lancier', desc: 'Mêlée. Tient la ligne de front et protège la forteresse.',
-      hp: 70, dmg: 9, interval: 0.8, range: 20, speed: 58, aggro: 125, leash: 190,
+      name: 'Lancier', desc: 'Tient la ligne de front et protège la forteresse.',
+      hp: 70, dmg: 9, interval: 0.8, range: 20, speed: 52, aggro: 135, leash: 190,
       radius: 6.5, costMul: 1.0,
     },
     arbaletier: {
-      name: 'Arbalétier', desc: 'Tire à distance depuis les remparts de la forteresse.',
-      hp: 42, dmg: 12, interval: 1.1, range: 125, speed: 50, projSpeed: 320,
+      name: 'Arbalétier', desc: 'Tire à distance.',
+      hp: 42, dmg: 13, interval: 1.1, range: 145, speed: 60, projSpeed: 320,
       radius: 6, costMul: 1.1,
     },
     recolteur: {
@@ -46,17 +46,53 @@
   };
   B.troopOrder = ['lancier', 'arbaletier', 'recolteur'];
 
+
+
+  /* --------------------- Recrutement des troupes --------------------- */
+
+  // Prix de recrutement au niveau 1 (en cristaux)
+  B.troopRecruitPrices = {
+    recolteur: 5,     // Récolteur
+    lancier: 15,      // Lancier
+    arbaletier: 25,   // Arbalétrier
+  };
+
+  // Augmentation du prix à chaque niveau
+  // 1.25 = +25 % par niveau
+  B.TROOP_RECRUIT_GROWTH = 1.25;
+
+  // Prix de recrutement selon le niveau actuel
+  B.troopRecruitCost = (type, lvl) => {
+    const base = B.troopRecruitPrices[type];
+
+    if (base === undefined) return 0;
+
+    return Math.ceil(
+      base * Math.pow(
+        B.TROOP_RECRUIT_GROWTH,
+        Math.max(1, lvl) - 1
+      )
+    );
+  };
+
+  // Remboursement de 50 % lors du renvoi
+  B.troopRefund = (type, lvl) => {
+    const cost = B.troopRecruitCost(type, lvl);
+
+    return Math.floor(cost * 0.5);
+  };
+
   /* ------------------------ Bâtiments défensifs (déplaçables) --------------------- */
   B.buildings = {
     canon: {
-      name: 'Canon', desc: 'Gros dégâts à distance, explosion en zone.',
-      hp: 160, dmg: 30, interval: 2.0, range: 155, splash: 26, radius: 16,
+      name: 'Canon', desc: 'Gros dégâts à distance.',
+      hp: 160, dmg: 30, interval: 2.0, range: 185, splash: 26, radius: 16,
       buildCost: 45, costMul: 1.2,
     },
     huile: {
       name: 'Lance-huile', desc: 'Nappe d\u2019huile brûlante : dégâts continus (ignore l\u2019armure) et ralentit.',
-      hp: 130, dmg: 7, tick: 0.5, duration: 3, interval: 2.6, range: 115, puddle: 34, slow: 0.45,
-      radius: 16, buildCost: 60, costMul: 1.1,
+      hp: 130, dmg: 7, tick: 0.5, duration: 3, interval: 2.6, range: 125, puddle: 34, slow: 0.45,
+      radius: 26, buildCost: 60, costMul: 1.1,
     },
     rempart: {
       name: 'Rempart', desc: 'Mur très résistant qui attire les attaques ennemies.',

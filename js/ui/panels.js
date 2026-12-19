@@ -11,8 +11,8 @@
   /** Affiche un coût ; en rouge si le joueur n'a pas assez. */
   function costHtml(cost, g) {
     const parts = [];
-    if (cost.scrap) parts.push(`${ico('scrap')} ${U.fmt(cost.scrap)}`);
-    if (cost.crystal) parts.push(`${ico('crystal')} ${U.fmt(cost.crystal)}`);
+    if (cost.scrap) parts.push(`${U.fmt(cost.scrap)} ${ico('scrap')}`);
+    if (cost.crystal) parts.push(`${U.fmt(cost.crystal)} ${ico('crystal')}`);
     const bad = !g.canAfford(cost) ? ' bad' : '';
     return `<span class="cost${bad}">${parts.join(' &nbsp;')}</span>`;
   }
@@ -21,23 +21,103 @@
 
   /* ============================== Contenus ============================== */
 
-  function troopsHtml(g) {
+    function troopsHtml(g) {
     const used = g.usedCapacity(), cap = g.capacity(), maxLvl = g.maxUnitLevel();
+
     let h = head('Troupes');
+
+    // =====================================
+    // GARNISON
+    // =====================================
+
     h += `<div class="card"><div class="row sp"><b>Garnison</b><span>${used} / ${cap}</span></div>
       <div class="bar-cap"><div style="width:${(used / cap) * 100}%"></div></div>
-      <p class="note">Les améliorations renforcent tes troupes. Pour loger plus de soldats, améliore l\u2019hôtel de ville.</p></div>`;
+      <p class="note">Le renvoi de troupes rembourse 50 % du prix actuel.</p></div>`;
+
+    // =====================================
+    // AFFICHAGE DES TROUPES
+    // =====================================
+
     for (const type of B.troopOrder) {
-      const d = B.troops[type], lvl = g.troopLevels[type], s = B.troopStats(type, lvl);
-      const atMax = lvl >= maxLvl, cost = B.troopUpgradeCost(type, lvl);
-      const stats = `<span><i>PV</i> ${Math.round(s.hp)}</span>` + (d.dmg ? `<span><i>Dégâts</i> ${f1(s.dmg)}</span><span><i>Cadence</i> ${f1(1 / d.interval)}/s</span>` : `<span><i>Vitesse</i> rapide</span>`);
-      h += `<div class="card"><div class="row sp"><h4>${d.name}<span class="tag">Niv. ${lvl}/${maxLvl}</span></h4></div>
-        <p>${d.desc}</p><div class="stats">${stats}</div>
+
+      const d = B.troops[type];
+      const lvl = g.troopLevels[type];
+      const s = B.troopStats(type, lvl);
+
+      // Prix de l'amélioration
+      const atMax = lvl >= maxLvl;
+      const cost = B.troopUpgradeCost(type, lvl);
+
+      // =====================================
+      // PRIX DE RECRUTEMENT / REMBOURSEMENT
+      // =====================================
+
+      const recruitCost = B.troopRecruitCost(type, lvl);
+      const refund = B.troopRefund(type, lvl);
+
+      // Vérification des conditions
+      const canRecruit = used < cap && g.stock.crystal >= recruitCost;
+      const canRemove = g.troopCounts[type] > 0;
+
+      // =====================================
+      // STATISTIQUES
+      // =====================================
+
+      const stats =
+        `<span><i>PV</i> ${Math.round(s.hp)}</span>` +
+        (d.dmg
+          ? `<span><i>Dégâts</i> ${f1(s.dmg)}</span><span><i>Cadence</i> ${f1(1 / d.interval)}/s</span>`
+          : `<span><i>Vitesse</i> rapide</span>`);
+
+      // =====================================
+      // CARTE DE LA TROUPE
+      // =====================================
+
+      h += `<div class="card">
         <div class="row sp">
-          <div class="stepper"><button class="btn alt" data-act="troop-sub" data-type="${type}">−</button><span>${g.troopCounts[type]}</span><button class="btn alt" data-act="troop-add" data-type="${type}">+</button></div>
-          <button class="btn${atMax ? ' off' : ''}" data-act="troop-up" data-type="${type}">${atMax ? 'Niveau max' : `Améliorer ${costHtml(cost, g)}`}</button>
-        </div></div>`;
+          <h4>${d.name}<span class="tag">Niv. ${lvl}/${maxLvl}</span></h4>
+        </div>
+
+        <p>${d.desc}</p>
+
+        <div class="stats">${stats}</div>
+
+        <div class="row sp">
+
+          <div class="stepper">
+
+            <!-- SUPPRESSION / REMBOURSEMENT -->
+            <button class="btn alt${canRemove ? '' : ' off'}"
+              data-act="troop-sub"
+              data-type="${type}"
+              title="Remboursement : ${refund} cristaux">
+              <small>+ ${U.fmt(refund)} ${ico('crystal')}</small>
+            </button>
+
+            <!-- EFFECTIF ACTUEL -->
+            <span>${g.troopCounts[type]}</span>
+
+            <!-- RECRUTEMENT / PRIX -->
+            <button class="btn alt${canRecruit ? '' : ' off'}"
+              data-act="troop-add"
+              data-type="${type}"
+              title="Recrutement : ${recruitCost} cristaux">
+              <small>${U.fmt(recruitCost)} ${ico('crystal')}</small>
+            </button>
+
+          </div>
+
+          <!-- AMÉLIORATION -->
+          <button class="btn${atMax ? ' off' : ''}"
+            data-act="troop-up"
+            data-type="${type}">
+            ${atMax ? 'Niveau max' : `Améliorer ${costHtml(cost, g)}`}
+          </button>
+
+        </div>
+      </div>`;
     }
+
     return h;
   }
 
@@ -79,8 +159,8 @@
       h += `<div class="card"><h4>${d.name}<span class="tag">Niv. ${s.level}/${max}</span></h4><p>${d.desc}</p>
         <div class="stats">${buildingStats(s.type, s.level)}</div>
         <div class="grid2">
-          <button class="btn${atMax ? ' off' : ''}" data-act="b-up" data-slot="${i}">${atMax ? 'Niveau max' : `Améliorer ${costHtml(cost, g)}`}</button>
-          <button class="btn danger" data-act="b-del" data-slot="${i}">Supprimer <span class="cost">+${ico('scrap')} ${Math.floor(s.spent * B.REFUND_RATIO)}</span></button>
+        <button class="btn danger" data-act="b-del" data-slot="${i}">Supprimer <span class="cost">+ ${Math.floor(s.spent * B.REFUND_RATIO)} ${ico('scrap')}</span></button>  
+        <button class="btn${atMax ? ' off' : ''}" data-act="b-up" data-slot="${i}">${atMax ? 'Niveau max' : `Améliorer ${costHtml(cost, g)}`}</button>
         </div></div>`;
     } else {
       const lvl = g.newBuildingLevel();
