@@ -3,8 +3,6 @@
 
 **High priority :**
 
-\- revoir face de la forteresse sur la carte + que la forteresse affichée corresponde à son vrai nv in game
-
 \- augmenter difficulté (en cours) : augmenter pv des lanciers, reduire ceux des monstres basique mais augmenter leur nombre
 
 

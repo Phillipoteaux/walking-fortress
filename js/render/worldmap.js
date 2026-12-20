@@ -89,6 +89,29 @@
     return { x: pts[lo].x + (pts[hi].x - pts[lo].x) * k, y: pts[lo].y + (pts[hi].y - pts[lo].y) * k };
   }
 
+
+  // DIRECTION DU CHEMIN ========================
+
+  function directionAt(lay, dist) {
+
+    // Distance utilisée pour analyser la direction
+    // Augmenter cette valeur adoucit les virages
+    const lookAhead = 18;
+
+    // Deux positions sur le chemin
+    const before = pointAt(lay, dist - lookAhead);
+    const after = pointAt(lay, dist + lookAhead);
+
+    // Direction entre ces deux positions
+    const dx = after.x - before.x;
+    const dy = after.y - before.y;
+
+    // Angle de déplacement
+    // + Math.PI / 2 : adapte l'angle au dessin
+    // orienté vers le haut de la forteresse
+    return Math.atan2(dy, dx) + Math.PI / 2;
+  }
+
   /** Trace (sans stroke) la portion du chemin entre les distances d0 et d1. */
   function tracePath(ctx, lay, d0, d1) {
     const a = pointAt(lay, d0);
@@ -243,7 +266,16 @@
       this.t = 0; this.visible = false; this._last = 0;
       this.unlocked = 1; this.th = 1; this.selected = null; this.completed = null; this.monsters = null; this.shakeNo = 0; this.shakeT = 0;
       this.popNo = 0; this.popT = 0; this.puffs = []; this.puffAcc = 0;
-      this.fort = { dist: 0, level: 1, target: null, delay: 0, walk: 0 };
+      this.fort = {
+        dist: 0,
+        level: 1,
+        target: null,
+        delay: 0,
+        walk: 0,
+
+        // Orientation actuelle de la forteresse (radians)
+        angle: 0
+      };
       this._loop = (ts) => {
         if (!this.visible) return;
         const dt = this._last ? (ts - this._last) / 1000 : 0.016; this._last = ts;
@@ -268,7 +300,13 @@
       if (!(from >= 1)) from = this.unlocked;
       from = clamp(from, 1, this.unlocked);
       const f = this.fort;
-      f.level = from; f.dist = this._rest(from); f.walk = 0;
+      f.level = from;
+      f.dist = this._rest(from);
+      f.walk = 0;
+
+      // Oriente immédiatement la forteresse
+      // dans la direction du chemin au chargement
+      f.angle = directionAt(lay, f.dist);
       if (from < this.unlocked) { f.target = this._rest(this.unlocked); f.delay = 1.0; }
       else { f.target = null; this.store.set(from); }
       this.puffs.length = 0; this.popT = 0;
@@ -351,6 +389,26 @@
     update(dt) {
       dt = Math.min(dt, 0.05); this.t += dt;
       const f = this.fort, lay = this.layout;
+
+      // ROTATION FLUIDE DE LA FORTERESSE ========================
+
+      // Direction actuelle du chemin
+      const targetAngle = directionAt(lay, f.dist);
+
+      // Calcul de la différence angulaire la plus courte
+      const diff = Math.atan2(
+        Math.sin(targetAngle - f.angle),
+        Math.cos(targetAngle - f.angle)
+      );
+
+      // Vitesse de rotation
+      // 2 = très douce
+      // 4 = progressive
+      // 6 = plus réactive
+      const rotationSpeed = 4;
+
+      // Rotation progressive indépendante du nombre d'images
+      f.angle += diff * (1 - Math.exp(-rotationSpeed * dt));
 
       if (f.target != null) {
         if (f.delay > 0) f.delay -= dt;
@@ -470,8 +528,23 @@
         ctx.beginPath(); ctx.arc(p.x, p.y, 3 + k * 7, 0, TAU); ctx.fill();
       }
       const fp = pointAt(lay, f.dist);
-      ctx.save(); ctx.translate(fp.x, fp.y - 6); ctx.scale(FORT_SCALE, FORT_SCALE);
-      WF.FortressDraw.draw(ctx, 0, 0, { th: this.th, t: this.t, walk: f.walk, planted: 0, hpRatio: 1, flash: 0 });
+      ctx.save();
+      // Position de la forteresse sur le chemin
+      ctx.translate(fp.x, fp.y - 6);
+      // Rotation suivant la direction du chemin
+      ctx.rotate(f.angle);
+      // Taille de la mini-forteresse
+      ctx.scale(FORT_SCALE, FORT_SCALE);
+      // Dessin de la forteresse
+      WF.FortressDraw.draw(ctx, 0, 0, {
+        th: this.th,
+        t: this.t,
+        walk: f.walk,
+        planted: 0,
+        hpRatio: 1,
+        flash: 0
+      });
+
       ctx.restore();
 
       ctx.restore();
