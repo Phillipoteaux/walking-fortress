@@ -51,21 +51,154 @@
         const b = this.battle; if (!b) return;
         if (b.phase === 'prep' || b.phase === 'intermission') { WF.Panels.close(); b.startWave(); }
         else if (b.phase === 'wave') this.speed = this.speed === 1 ? 2 : 1;
+        // Masquer la portée lors d'un clic hors du canvas
+        document.addEventListener('pointerdown', (e) => {
+
+          if (e.target !== cv) {
+            this.renderer.rangeSlot = null;
+          }
+
+        });
       });
 
-      // Tap sur le canvas (on ignore les glissements)
-      const cv = $('game'); let down = null;
-      cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
-      cv.addEventListener('pointerup', (e) => {
-        if (!down) return;
-        const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null;
-        if (moved < 12) {
-        const pos = this.renderer.toWorld(e.clientX, e.clientY);
+      // =====================================================
+      // CLIC COURT / CLIC PROLONGÉ SUR LE CANVAS
+      // =====================================================
 
-      setTimeout(() => {
-        this.onTap(pos);
-      }, 0);
-}
+      const cv = $('game');
+
+      let down = null;
+      let holdTimer = null;
+      let longPress = false;
+
+      // Durée nécessaire pour afficher la portée
+      const HOLD_DELAY = 450;
+
+      // Annule le délai du clic prolongé
+      const cancelHold = () => {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      };
+
+      // Début du clic
+      cv.addEventListener('pointerdown', (e) => {
+
+        if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+
+        cancelHold();
+
+        // Un nouveau clic masque la portée précédente
+        this.renderer.rangeSlot = null;
+
+        down = {
+          x: e.clientX,
+          y: e.clientY,
+          pointerId: e.pointerId
+        };
+
+        longPress = false;
+
+        // Déclenchement du clic prolongé
+        holdTimer = setTimeout(() => {
+
+          if (!down) return;
+
+          // Déterminer la position dans le monde
+          const p = this.renderer.toWorld(down.x, down.y);
+          const b = this.battle;
+
+          if (
+            this.state !== 'battle' ||
+            !b ||
+            b.phase === 'victory' ||
+            b.phase === 'defeat'
+          ) return;
+
+          // Rechercher un emplacement de bâtiment
+          const slots = b.world.slots;
+          for (let i = 0; i < slots.length; i++) {
+            const dist = WF.Utils.dist(
+              p.x, p.y,
+              slots[i].x, slots[i].y
+            );
+            if (dist < WF.Const.SLOT_RADIUS + 4) {
+
+              // Vérifier qu'un bâtiment existe
+              const building = b.buildings.find(
+                bd => bd.slot === i
+              );
+
+              if (building && building.def.range > 0) {
+
+                // Afficher uniquement la portée
+                this.renderer.rangeSlot = i;
+
+                // Empêcher l'ouverture de la modale
+                longPress = true;
+              }
+
+              break;
+            }
+          }
+
+        }, HOLD_DELAY);
+      });
+
+      // Annuler le clic prolongé si le doigt ou la souris glisse
+      cv.addEventListener('pointermove', (e) => {
+
+        if (!down || e.pointerId !== down.pointerId) return;
+
+        const moved = Math.hypot(
+          e.clientX - down.x,
+          e.clientY - down.y
+        );
+
+        if (moved >= 12) {
+          cancelHold();
+        }
+      });
+
+      // Fin du clic
+      cv.addEventListener('pointerup', (e) => {
+
+        if (!down || e.pointerId !== down.pointerId) return;
+
+        const moved = Math.hypot(
+          e.clientX - down.x,
+          e.clientY - down.y
+        );
+
+        cancelHold();
+        down = null;
+
+        // Clic prolongé : ne pas ouvrir la modale
+        if (longPress) {
+          longPress = false;
+          return;
+        }
+
+        // Clic court : comportement habituel
+        if (moved < 12) {
+
+          const pos = this.renderer.toWorld(
+            e.clientX,
+            e.clientY
+          );
+
+          // Conserve le délai évitant le conflit
+          // entre pointerup et la modale
+          setTimeout(() => {
+            this.onTap(pos);
+          }, 0);
+        }
+      });
+
+      // Annulation du geste
+      cv.addEventListener('pointercancel', () => {
+        cancelHold();
+        down = null;
+        longPress = false;
       });
     },
 
@@ -73,6 +206,28 @@
       if (this.state === 'travel' && this.travel && this.travel.t < this.travel.dur * 0.75) { this.travel.t = this.travel.dur * 0.75; return; }
       const b = this.battle;
       if (this.state !== 'battle' || !b || b.phase === 'victory' || b.phase === 'defeat') return;
+
+      // CIBLAGE MANUEL DES ENNEMIS
+      let target = null;
+      let bestDist = Infinity;
+      // Recherche de l'ennemi touché
+      for (const e of b.enemies) {
+        if (e.dead) continue;
+        const dist = U.dist(p.x, p.y, e.x, e.y);
+        // Rayon de clic légèrement supérieur à la taille réelle de l'ennemi
+        if (dist < e.r + 8 && dist < bestDist) {
+          target = e;
+          bestDist = dist;
+        }
+      }
+      // Si un ennemi est touché
+      if (target) {
+        // Cliquer à nouveau sur le même ennemi annule le focus
+        b.focusEnemy = b.focusEnemy === target ? null : target;
+        return;
+      }
+      b.focusEnemy = null; // Cliquer ailleurs annule le focus
+
       // 1) butin au sol -> envoie un récolteur
       let best = null, bd = C.DROP_PICK_RADIUS + 6;
       for (const d of b.drops) { const k = U.dist(p.x, p.y, d.x, d.y); if (k < bd) { bd = k; best = d; } }
@@ -106,7 +261,7 @@
       this.travel = null; WF.Screens.travelLabel(null);
       this.battle = new WF.Battle(this.game, this.levelNo, this.renderer.world, (type, res) => this.onBattleEnd(type, res));
       this.setState('battle');
-      if (!this.hinted) { this.hinted = true; this.toast('Touche un emplacement pour construire, la forteresse pour l\u2019améliorer'); }
+      if (!this.hinted) { this.hinted = true; this.toast('Protège ta forteresse en construisant des défenses et en améliorant tes troupes!'); }
     },
 
     onBattleEnd(type, res) {

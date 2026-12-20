@@ -26,17 +26,13 @@
 
     let h = head('Troupes');
 
-    // =====================================
-    // GARNISON
-    // =====================================
+    // GARNISON ===========================
 
     h += `<div class="card"><div class="row sp"><b>Garnison</b><span>${used} / ${cap}</span></div>
       <div class="bar-cap"><div style="width:${(used / cap) * 100}%"></div></div>
       <p class="note">Le renvoi de troupes rembourse 50 % du prix actuel.</p></div>`;
 
-    // =====================================
-    // AFFICHAGE DES TROUPES
-    // =====================================
+    // AFFICHAGE DES TROUPES ==========================
 
     for (const type of B.troopOrder) {
 
@@ -48,9 +44,7 @@
       const atMax = lvl >= maxLvl;
       const cost = B.troopUpgradeCost(type, lvl);
 
-      // =====================================
-      // PRIX DE RECRUTEMENT / REMBOURSEMENT
-      // =====================================
+      // PRIX DE RECRUTEMENT / REMBOURSEMENT ==========================
 
       const recruitCost = B.troopRecruitCost(type, lvl);
       const refund = B.troopRefund(type, lvl);
@@ -77,13 +71,9 @@
         <div class="row sp">
           <h4>${d.name}<span class="tag">Niv. ${lvl}/${maxLvl}</span></h4>
         </div>
-
         <p>${d.desc}</p>
-
         <div class="stats">${stats}</div>
-
         <div class="row sp">
-
           <div class="stepper">
 
             <!-- SUPPRESSION / REMBOURSEMENT -->
@@ -104,7 +94,6 @@
               title="Recrutement : ${recruitCost} cristaux">
               <small>${U.fmt(recruitCost)} ${ico('crystal')}</small>
             </button>
-
           </div>
 
           <!-- AMÉLIORATION -->

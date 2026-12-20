@@ -33,8 +33,9 @@
       this.troops = []; this.buildings = []; this.enemies = [];
       this.projectiles = []; this.puddles = []; this.drops = [];
       this.fx = []; this.floats = [];
-      this.banner = null;          // { text, sub, t, color } annonce affichée à l'écran
+      this.banner = null; // { text, sub, t, color } annonce affichée à l'écran
       this.result = null;
+      this.focusEnemy = null; // Ennemi actuellement ciblé par le joueur
 
       this.syncAll();
     }
@@ -292,13 +293,38 @@
 
     hurtEnemy(e, dmg, ignoreArmor) {
       if (e.dead) return;
-      e.hp -= ignoreArmor ? dmg : dmg * (1 - e.armor);
-      e.flash = 0.1;
-      if (e.hp <= 0) this.killEnemy(e);
+      const damage = ignoreArmor // Calcul des dégâts après réduction d'armure
+        ? dmg
+        : dmg * (1 - e.armor);
+      const actualDamage = Math.max(0, Math.min(e.hp, damage)); // Dégâts réellement subis
+
+      e.hp -= damage; // Retirer les points de vie
+      e.flash = 0.1; // Animation de dégâts existante
+
+      // CHIFFRE DE DÉGÂTS
+      if (actualDamage > 0) {
+        this.float(
+          e.x + U.rand(-8, 8),  // Position horizontale aléatoire
+          e.y - e.r - 10,       // Au-dessus de l'ennemi
+          '-' + Math.ceil(actualDamage),
+          '#ffffff'             // Blanc
+        );
+      }
+
+      // Gestion de la mort
+      if (e.hp <= 0) {
+        this.killEnemy(e);
+      }
     }
 
     killEnemy(e) {
       e.dead = true; this.killed++;
+
+      // Annuler le focus si l'ennemi ciblé meurt
+      if (this.focusEnemy === e) {
+        this.focusEnemy = null;
+      }
+      
       this.puff(e.x, e.y, '#ffffff', e.isBoss ? 14 : 4);
       if (e.isBoss) {
         this.shake = 0.8;
@@ -321,6 +347,44 @@
 
       // Vérifier que la cible existe et peut recevoir des dégâts
       if (!o || o.dead || o.disabled) return;
+
+
+      // AFFICHAGE DES DÉGÂTS SUBIS ===============================
+
+      // Évite d'afficher davantage de dégâts que les PV réellement disponibles
+      const actualDamage = Math.max(
+        0,
+        Math.min(o.hp, dmg)
+      );
+     
+      let damageColor = '#ff4d4d'; // Couleur selon le type de cible
+
+      // Forteresse
+      if (o.kind === 'fort') {
+        damageColor = '#ff3030';
+      }
+
+      // Bâtiments
+      else if (o.kind === 'building') {
+        damageColor = '#ff9944';
+      }
+
+      // Troupes
+      else if (o.kind === 'troop') {
+        damageColor = '#ff6666';
+      }
+
+      // Affichage du chiffre
+      if (actualDamage > 0) {
+
+        this.float(
+          o.x + U.rand(-8, 8),
+          o.y - o.r - 10,
+          '-' + Math.ceil(actualDamage),
+          damageColor
+        );
+
+      }
 
       o.flash = 0.12;
 

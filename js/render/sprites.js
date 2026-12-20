@@ -24,6 +24,7 @@
     ctx.save(); ctx.translate(t.x, t.y + bob);
     shadow(ctx, 6);
     const f = t.face, cx = Math.cos(f), cy = Math.sin(f);
+    
     if (t.type === 'lancier') {
       const thrust = t.atk > 0 ? 7 * (t.atk / 0.18) : 0;
       ctx.strokeStyle = '#7a5230'; ctx.lineWidth = 1.8;
@@ -41,6 +42,7 @@
       ctx.beginPath(); ctx.moveTo(cx * 9 - cy * 6, cy * 9 + cx * 6); ctx.lineTo(cx * 9 + cy * 6, cy * 9 - cx * 6); ctx.stroke(); // arc
       if (t.atk > 0) circle(ctx, cx * 13, cy * 13, 1.8, '#fff3c4');
     } else {
+
       // récolteur : sac à dos + lunettes d'aviateur steampunk
       ctx.fillStyle = '#7a4a22'; ctx.fillRect(-cx * 7 - 3, -cy * 7 - 3, 6, 6);
       circle(ctx, 0, 0, 5.8, '#e08a2b', '#7a4510', 1.2);

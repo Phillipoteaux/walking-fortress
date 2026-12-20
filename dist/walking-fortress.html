@@ -2509,7 +2509,7 @@ body[data-state="travel"] #bar, body[data-state="travel"] #hud { visibility: hid
       this.travel = null; WF.Screens.travelLabel(null);
       this.battle = new WF.Battle(this.game, this.levelNo, this.renderer.world, (type, res) => this.onBattleEnd(type, res));
       this.setState('battle');
-      if (!this.hinted) { this.hinted = true; this.toast('Touche un emplacement pour construire, la forteresse pour l\u2019améliorer'); }
+      if (!this.hinted) { this.hinted = true; this.toast('Protège ta forteresse en construisant des défenses et en améliorant tes troupes!'); }
     },
 
     onBattleEnd(type, res) {

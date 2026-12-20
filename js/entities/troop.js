@@ -35,34 +35,148 @@
 
 
 
+      // if (t.type === 'lancier') {
+      //   // Cible : ennemi le plus proche de son poste, dans le rayon d'aggro
+      //   if (!t.target || t.target.dead || U.dist(t.target.x, t.target.y, t.post.x, t.post.y) > d.leash) {
+      //     t.target = b.nearestEnemy(t.post.x, t.post.y, d.aggro);
+      //   }
+      //   if (t.target) {
+      //     const e = t.target;
+      //     const dist = U.dist(t.x, t.y, e.x, e.y);
+      //     if (dist > d.range + e.r + t.r) U.moveToward(t, e.x, e.y, d.speed, dt);
+      //     else {
+      //       t.face = U.angle(t.x, t.y, e.x, e.y);
+      //       if (t.cd <= 0) { t.cd = d.interval; t.atk = 0.18; b.hurtEnemy(e, t.dmg); b.spark(e.x, e.y, '#ffffff'); }
+      //     }
+      //   } else if (U.dist(t.x, t.y, t.post.x, t.post.y) > 2) U.moveToward(t, t.post.x, t.post.y, d.speed, dt);
+      //   else t.face = -Math.PI / 2;
+
       if (t.type === 'lancier') {
-        // Cible : ennemi le plus proche de son poste, dans le rayon d'aggro
-        if (!t.target || t.target.dead || U.dist(t.target.x, t.target.y, t.post.x, t.post.y) > d.leash) {
-          t.target = b.nearestEnemy(t.post.x, t.post.y, d.aggro);
-        }
-        if (t.target) {
-          const e = t.target;
-          const dist = U.dist(t.x, t.y, e.x, e.y);
-          if (dist > d.range + e.r + t.r) U.moveToward(t, e.x, e.y, d.speed, dt);
-          else {
-            t.face = U.angle(t.x, t.y, e.x, e.y);
-            if (t.cd <= 0) { t.cd = d.interval; t.atk = 0.18; b.hurtEnemy(e, t.dmg); b.spark(e.x, e.y, '#ffffff'); }
+        // CIBLE PRIORITAIRE
+        const focus = b.focusEnemy && !b.focusEnemy.dead
+          ? b.focusEnemy
+          : null;
+        if (focus) {
+          // Poursuivre l'ennemi sélectionné
+          const dist = U.dist(t.x, t.y, focus.x, focus.y);
+          if (dist > d.range + focus.r + t.r) {
+            U.moveToward(
+              t,
+              focus.x,
+              focus.y,
+              d.speed,
+              dt
+            );
+          } else {
+            // Attaquer une fois à portée
+            t.face = U.angle(t.x, t.y, focus.x, focus.y);
+            if (t.cd <= 0) {
+              t.cd = d.interval;
+              t.atk = 0.18;
+              b.hurtEnemy(focus, t.dmg);
+              b.spark(focus.x, focus.y, '#ffffff');
+            }
           }
-        } else if (U.dist(t.x, t.y, t.post.x, t.post.y) > 2) U.moveToward(t, t.post.x, t.post.y, d.speed, dt);
-        else t.face = -Math.PI / 2;
+        } else {
+          // COMPORTEMENT NORMAL
+          if (
+            !t.target ||
+            t.target.dead ||
+            U.dist(t.target.x, t.target.y, t.post.x, t.post.y) > d.leash
+          ) {
+            t.target = b.nearestEnemy(
+              t.post.x,
+              t.post.y,
+              d.aggro
+            );
+          }
+          if (t.target) {
+            const e = t.target;
+            const dist = U.dist(t.x, t.y, e.x, e.y);
+            if (dist > d.range + e.r + t.r) {
+              U.moveToward(t, e.x, e.y, d.speed, dt);
+            } else {
+              t.face = U.angle(t.x, t.y, e.x, e.y);
+              if (t.cd <= 0) {
+                t.cd = d.interval;
+                t.atk = 0.18;
+                b.hurtEnemy(e, t.dmg);
+                b.spark(e.x, e.y, '#ffffff');
+              }
+            }
+          } else if (
+            U.dist(t.x, t.y, t.post.x, t.post.y) > 2
+          ) {
+            U.moveToward(
+              t,
+              t.post.x,
+              t.post.y,
+              d.speed,
+              dt
+            );
+          } else {
+            t.face = -Math.PI / 2;
+          }
+        }
 
 
+      // } else if (t.type === 'arbaletier') {
+      //   const e = b.nearestEnemy(t.x, t.y, d.range);
+      //   if (e) {
+      //     t.face = U.angle(t.x, t.y, e.x, e.y);
+      //     if (t.cd <= 0) {
+      //       t.cd = d.interval; t.atk = 0.15;
+      //       b.addProjectile({ kind: 'arrow', team: 'player', x: t.x, y: t.y, target: e, speed: d.projSpeed, dmg: t.dmg });
+      //     }
+      //   } else if (U.dist(t.x, t.y, t.post.x, t.post.y) > 2) U.moveToward(t, t.post.x, t.post.y, d.speed, dt);
 
       } else if (t.type === 'arbaletier') {
-        const e = b.nearestEnemy(t.x, t.y, d.range);
-        if (e) {
-          t.face = U.angle(t.x, t.y, e.x, e.y);
-          if (t.cd <= 0) {
-            t.cd = d.interval; t.atk = 0.15;
-            b.addProjectile({ kind: 'arrow', team: 'player', x: t.x, y: t.y, target: e, speed: d.projSpeed, dmg: t.dmg });
-          }
-        } else if (U.dist(t.x, t.y, t.post.x, t.post.y) > 2) U.moveToward(t, t.post.x, t.post.y, d.speed, dt);
-
+      // Ennemi sélectionné par le joueur
+      const focus = b.focusEnemy && !b.focusEnemy.dead
+        ? b.focusEnemy
+        : null;
+      // Cible prioritaire ou ciblage automatique
+      const e = focus || b.nearestEnemy(t.x, t.y, d.range);
+      if (e) {
+        const dist = U.dist(t.x, t.y, e.x, e.y);
+        // Orientation vers la cible
+        t.face = U.angle(t.x, t.y, e.x, e.y);
+        // Si une cible prioritaire est hors de portée,
+        // l'arbalétrier se rapproche
+        if (focus && dist > d.range) {
+          U.moveToward(
+            t,
+            e.x,
+            e.y,
+            d.speed,
+            dt
+          );
+        } else if (dist <= d.range && t.cd <= 0) {
+          // Tir à distance
+          t.cd = d.interval;
+          t.atk = 0.15;
+          b.addProjectile({
+            kind: 'arrow',
+            team: 'player',
+            x: t.x,
+            y: t.y,
+            target: e,
+            speed: d.projSpeed,
+            dmg: t.dmg
+          });
+        }
+      } else if (
+        U.dist(t.x, t.y, t.post.x, t.post.y) > 2
+      ) {
+        // Retour au poste habituel
+        U.moveToward(
+          t,
+          t.post.x,
+          t.post.y,
+          d.speed,
+          dt
+        );
+      }
         
         
       } else { // récolteur

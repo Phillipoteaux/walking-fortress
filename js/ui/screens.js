@@ -35,7 +35,7 @@
       }
     },
 
-    /* --------------------------------- Écrans --------------------------------- */
+    /* --------------------------- Écrans --------------------------- */
     hideAll() { this.title.classList.add('hidden'); this.map.classList.add('hidden'); this.hideModal(); },
 
     showTitle() {
@@ -86,7 +86,7 @@
       const set = (k, el, v) => { if (c[k] !== v) { c[k] = v; el.textContent = v; } };
       set('scrap', h.scrap, U.fmt(g.stock.scrap)); set('crystal', h.crystal, U.fmt(g.stock.crystal));
       if (!b) return;
-      set('lvl', h.level, `Niveau ${app.levelNo} · ${L.name(app.levelNo)}`);
+      set('lvl', h.level, `${app.levelNo} · ${L.name(app.levelNo)}`);
       const wave = { prep: 'Préparation', wave: `Vague ${b.wave} / ${L.WAVES} · monstres niv. ${b.mLevel}`, intermission: `Vague ${b.wave} repoussée`, victory: 'Victoire !', defeat: 'Défaite' }[b.phase];
       set('wave', h.wave, wave);
       const ratio = Math.max(0, b.fort.hp / b.fort.maxHp);
@@ -128,7 +128,7 @@
 
     toast(msg) {
       const el = this.toastEl; el.textContent = msg; el.classList.add('show');
-      clearTimeout(this._tt); this._tt = setTimeout(() => el.classList.remove('show'), 2200);
+      clearTimeout(this._tt); this._tt = setTimeout(() => el.classList.remove('show'), 3000);
     },
 
     travelLabel(title, sub) {

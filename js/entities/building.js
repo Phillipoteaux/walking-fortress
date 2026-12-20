@@ -6,7 +6,7 @@
  */
 (function (WF) {
   'use strict';
-  const B = WF.Balance;
+  const B = WF.Balance, U = WF.Utils;
 
   const Building = {
     create(slotObj, index, pos) {
@@ -37,11 +37,24 @@
         bd.hp = Math.min(bd.maxHp, bd.hp + bd.maxHp * d.regen * dt);
         return;
       }
-      const e = b.nearestEnemy(bd.x, bd.y, d.range);
+
+      // CIBLAGE PRIORITAIRE DES BÂTIMENTS
+      const focus = b.focusEnemy && !b.focusEnemy.dead
+        ? b.focusEnemy
+        : null;
+      // Distance entre le bâtiment et la cible
+      const focusDist = focus
+        ? U.dist(bd.x, bd.y, focus.x, focus.y)
+        : Infinity;
+      // Attaquer prioritairement la cible sélectionnée
+      // si elle est dans la portée du bâtiment
+      const e = focus && focusDist <= d.range
+        ? focus
+        : b.nearestEnemy(bd.x, bd.y, d.range);
       if (!e) return;
+
       bd.aim = Math.atan2(e.y - bd.y, e.x - bd.x);
       if (bd.cd > 0) return;
-
       const mx = bd.x + Math.cos(bd.aim) * 16, my = bd.y + Math.sin(bd.aim) * 16;
       bd.cd = d.interval; bd.recoil = 0.2;
       if (bd.type === 'canon') {

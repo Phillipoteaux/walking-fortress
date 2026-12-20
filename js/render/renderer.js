@@ -14,6 +14,7 @@
       this.cw = 0; this.ch = 0; this.dpr = 1; this.scale = 1; this.ox = 0; this.oy = 0;
       this.world = C.makeWorld(540);
       this.scene = null;
+      this.rangeSlot = null; // Bâtiment dont la portée est affichée
     }
 
     /** Adapte le canvas à la zone visible (appelé au redimensionnement). */
@@ -73,6 +74,50 @@
       });
       for (const bd of b.buildings) S.drawBuilding(ctx, bd, w.fc);
 
+      // AFFICHAGE DE LA PORTÉE DU BÂTIMENT ==============================
+
+      // Emplacement actuellement sélectionné
+      const selectedSlot = this.rangeSlot;
+
+      // Vérifie qu'un emplacement est sélectionné
+      if (selectedSlot !== null && selectedSlot !== undefined) {
+
+        // Recherche le bâtiment correspondant
+        const selectedBuilding = b.buildings.find(
+          bd => bd.slot === selectedSlot
+        );
+
+        // Affiche la portée uniquement si le bâtiment en possède une
+        if (selectedBuilding && selectedBuilding.def.range > 0) {
+
+          const range = selectedBuilding.def.range;
+
+          ctx.save();
+
+          // Zone intérieure transparente
+          ctx.fillStyle = 'rgba(255,190,80,0.10)';
+
+          // Contour doré
+          ctx.strokeStyle = 'rgba(255,190,80,0.65)';
+          ctx.lineWidth = 2;
+
+          // Cercle de portée
+          ctx.beginPath();
+          ctx.arc(
+            selectedBuilding.x,
+            selectedBuilding.y,
+            range,
+            0,
+            Math.PI * 2
+          );
+
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.restore();
+        }
+      }
+
       for (const p of b.puddles) S.drawPuddle(ctx, p, t);
       for (const d of b.drops) {
 
@@ -88,6 +133,38 @@
       for (const e of b.enemies) units.push(e);
       units.sort((a, c) => a.y - c.y);
       for (const u of units) { if (u.kind === 'enemy') S.drawEnemy(ctx, u, b.region.theme, t); else S.drawTroop(ctx, u); }
+
+      // INDICATEUR DE CIBLE PRIORITAIRE
+      const focus = b.focusEnemy;
+      if (focus && !focus.dead) {
+        ctx.save();
+        // Cercle rouge autour de l'ennemi
+        ctx.strokeStyle = '#ff3b30';
+        ctx.lineWidth = 2.5;
+        // Pulsation légère
+        const pulse = Math.sin(t * 5) * 2;
+        ctx.beginPath();
+        ctx.arc(
+          focus.x,
+          focus.y,
+          focus.r + 7 + pulse,
+          0,
+          Math.PI * 2
+        );
+        ctx.stroke();
+        // Petit repère central
+        ctx.fillStyle = '#ff3b30';
+        ctx.beginPath();
+        ctx.arc(
+          focus.x,
+          focus.y - focus.r - 9,
+          3,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+        ctx.restore();
+      }
 
       for (const p of b.projectiles) S.drawProjectile(ctx, p);
       for (const f of b.fx) S.drawFx(ctx, f);

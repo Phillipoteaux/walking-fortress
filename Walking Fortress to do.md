@@ -1,30 +1,25 @@
-Prochaine etpaes
+**Prochaine etpaes**
 
 
 
 In game :
 
 
-
-\- Cliquer sur un ennemie permet de le focus avec les troupes et les bâtiments défensifs. Si l'ennemi est hors de portée, les troupes peuvent se déplacer vers lui.
-
-
-
 \- Revoir texture bouton pour cohérence
-
-
 
 \- Add evenement selon les terrain
 
+\- augmenter difficulté (en cours)
+
+\- Add visuel pour chaque nv de forteresse + tout les 6 niveaux de troupes et bâtiments
+
+\- système de critique
+
+\- Faire un tuto pour le nv 1
 
 
-* augmenter difficulté (en cours)
 
 
-
-
-
-* Add visuel pour chaque nv de forteresse + tout les 6 niveaux de troupes et bâtiments
 
 
 
@@ -35,6 +30,10 @@ In game :
 |3 / actuel|13-18 / les armes (lance et arbalètes) deviennent couleur cuivre|13-18 / le canon et le lance huile grossissent un peu, des motif cuivré apparraissent sur le rempart|
 |4 / Ajoute 2 cheminées|19-24 / Les armes et les motifs sur le casques deviennent couleur or|19-24 / les motifs cuivré deviennent couleur or|
 |5 / Ajoute 2 roues dentés à l'avant|25-30 / ajoute des capes (jaune pour les recolteur, verte pour les arbaletiers, bleu pour les lanicers)|25-30 / tout les batiments prennent un aspect renforcé|
+
+
+
+
 
 
 
