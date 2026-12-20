@@ -291,31 +291,80 @@
 
     /* ================================== Dégâts =================================== */
 
+        // =====================================
+    // DÉGÂTS INFLIGÉS AUX ENNEMIS
+    // =====================================
+
     hurtEnemy(e, dmg, ignoreArmor) {
+
       if (e.dead) return;
-      const damage = ignoreArmor // Calcul des dégâts après réduction d'armure
-        ? dmg
-        : dmg * (1 - e.armor);
-      const actualDamage = Math.max(0, Math.min(e.hp, damage)); // Dégâts réellement subis
 
-      e.hp -= damage; // Retirer les points de vie
-      e.flash = 0.1; // Animation de dégâts existante
+      // CALCUL DU COUP CRITIQUE =============================
 
-      // CHIFFRE DE DÉGÂTS
+      // Chance de critique définie dans balance.js
+      // Les dégâts ignorant l'armure ne sont pas critiques
+      const critical =
+        !ignoreArmor &&
+        Math.random() < B.CRIT.playerChance;
+
+      // Multiplicateur de dégâts critiques
+      const multiplier = critical
+        ? B.CRIT.playerDamage
+        : 1;
+
+      // CALCUL DES DÉGÂTS =============================
+
+      // Application du multiplicateur et de l'armure
+      const damage = dmg * multiplier *
+        (ignoreArmor ? 1 : 1 - e.armor);
+
+      // Dégâts réellement encaissés par l'ennemi
+      const actualDamage = Math.max(
+        0,
+        Math.min(e.hp, damage)
+      );
+
+      // Retirer les points de vie
+      e.hp -= damage;
+
+      // Animation de dégâts
+      e.flash = 0.1;
+
+      // AFFICHAGE DES DÉGÂTS =============================
+
       if (actualDamage > 0) {
+
+        // Texte affiché
+        const text = critical
+          ? `CRIT -${Math.ceil(actualDamage)}`
+          : `-${Math.ceil(actualDamage)}`;
+
+        // Couleur du texte
+        const color = critical
+          ? '#ffd700'  // Doré : critique
+          : '#ffffff'; // Blanc : normal
+
+        // Chiffre flottant
         this.float(
-          e.x + U.rand(-8, 8),  // Position horizontale aléatoire
-          e.y - e.r - 10,       // Au-dessus de l'ennemi
-          '-' + Math.ceil(actualDamage),
-          '#ffffff'             // Blanc
+          e.x + U.rand(-8, 8),
+          e.y - e.r - 10,
+          text,
+          color
         );
+
+        // Étincelles supplémentaires lors d'un critique
+        if (critical) {
+          this.spark(e.x, e.y, '#ffd700');
+        }
       }
 
-      // Gestion de la mort
+      // MORT DE L'ENNEMI =============================
+
       if (e.hp <= 0) {
         this.killEnemy(e);
       }
     }
+
 
     killEnemy(e) {
       e.dead = true; this.killed++;
@@ -324,7 +373,7 @@
       if (this.focusEnemy === e) {
         this.focusEnemy = null;
       }
-      
+
       this.puff(e.x, e.y, '#ffffff', e.isBoss ? 14 : 4);
       if (e.isBoss) {
         this.shake = 0.8;
@@ -349,12 +398,29 @@
       if (!o || o.dead || o.disabled) return;
 
 
+      // CRITIQUE INFLIGÉ PAR UN ENNEMI =============================
+
+      // Détermine si le coup est critique
+      const critical = Math.random() < B.CRIT.enemyChance;
+
+      // Calcule les dégâts
+      const damage = critical
+        ? dmg * B.CRIT.enemyDamage
+        : dmg;
+
+      // Couleur selon la cible
+      const color = critical
+        ? '#ff9d00'
+        : o.kind === 'building'
+          ? '#ff9944'
+          : '#ff5555';
+
       // AFFICHAGE DES DÉGÂTS SUBIS ===============================
 
       // Évite d'afficher davantage de dégâts que les PV réellement disponibles
       const actualDamage = Math.max(
         0,
-        Math.min(o.hp, dmg)
+        Math.min(o.hp, damage)
       );
      
       let damageColor = '#ff4d4d'; // Couleur selon le type de cible
@@ -374,28 +440,43 @@
         damageColor = '#ff6666';
       }
 
-      // Affichage du chiffre
+      // AFFICHAGE DES DÉGÂTS SUBIS
+
       if (actualDamage > 0) {
+
+        // Texte normal ou critique
+        const text = critical
+          ? `CRIT -${Math.ceil(actualDamage)}`
+          : `-${Math.ceil(actualDamage)}`;
+
+        // Couleur normale ou critique
+        const color = critical
+          ? '#ff9d00'
+          : damageColor;
 
         this.float(
           o.x + U.rand(-8, 8),
           o.y - o.r - 10,
-          '-' + Math.ceil(actualDamage),
-          damageColor
+          text,
+          color
         );
 
+        // Étincelles lors d'un critique
+        if (critical) {
+          this.spark(o.x, o.y, '#ff9d00');
+        }
       }
 
       o.flash = 0.12;
 
       // Dégâts sur la forteresse
       if (o.kind === 'fort') {
-        o.hp -= dmg;
+        o.hp -= damage;
         return;
       }
 
       // Dégâts sur les unités et bâtiments
-      o.hp -= dmg;
+      o.hp -= damage;
 
       if (o.hp > 0) return;
 
@@ -534,15 +615,7 @@
       return true;
     }
 
-    // collectDrop(drop, ratio) {
-    //   if (drop.gone) return;
-    //   drop.gone = true; drop.claimed = null;
-    //   const v = Math.max(1, Math.round(drop.value * ratio));
-    //   this.game.add(drop.type, v);
-    //   this.gained[drop.type] += v;
-    //   this.float(drop.x, drop.y - 8, '+' + v, drop.type === 'crystal' ? '#6fe3f5' : '#d7dde3');
-    //   this.spark(drop.x, drop.y, drop.type === 'crystal' ? '#6fe3f5' : '#ffffff');
-    // }
+
     collectDrop(drop, ratio) {
 
       // Empêcher une double comptabilisation

@@ -11,6 +11,18 @@
 
   B.LEVEL_MAX = 30;
 
+  // SYSTÈME DE DÉGÂTS CRITIQUES
+  B.CRIT = {
+    // Attaques des troupes et bâtiments
+    playerChance: 0.15,    // 15 % de chance
+    playerDamage: 1.75,    // Multiplicateur de dégâts
+
+    // Attaques des ennemis
+    enemyChance: 0.10,     // 10 % de chance
+    enemyDamage: 1.50,     // Multiplicateur de dégâts
+
+  };
+
   /** Multiplicateur de stats (PV, dégâts) pour un niveau donné : +12 % du niveau 1 par niveau. */
   B.growth = (lvl) => 1 + 0.12 * (lvl - 1);
 

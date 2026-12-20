@@ -4,9 +4,6 @@
 
 In game :
 
-
-\- Revoir texture bouton pour cohérence
-
 \- Add evenement selon les terrain
 
 \- augmenter difficulté (en cours)
@@ -17,7 +14,11 @@ In game :
 
 \- Faire un tuto pour le nv 1
 
+\- Revoir visuellement la carte, pour faire un cheminement verticale des regions avec un visuel de petit chateau ambulant entre chaque niveau à la candy crush
 
+\- AJouter un bouton boutique
+
+\- add un timer
 
 
 
