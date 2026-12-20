@@ -28,14 +28,17 @@
 
   /* ------------------------- Hôtel de ville / forteresse ------------------------- */
   B.TH = {
-    slots: [3, 5, 7],           // emplacements de bâtiments par niveau de ville
-    capacity: [10, 15, 20],     // soldats accueillis
-    maxUnitLevel: [10, 20, 30], // niveau max des troupes/bâtiments
-    hp: [900, 1500, 2400],      // points de vie de la forteresse
-    // coût pour passer au niveau suivant (index = niveau actuel - 1)
+    // Index 0 = forteresse niv. 1, index 4 = forteresse niv. 5
+    slots: [3, 4, 5, 6, 7],           // bâtiments disponibles
+    capacity: [4, 8, 12, 16, 20],    // troupes maximales
+    maxUnitLevel: [6, 12, 18, 24, 30], // niveau max commun troupes/bâtiments
+    hp: [900, 1250, 1650, 2050, 2400], // PV, progression proposée
+    // Prix proposés pour passer au niveau suivant : 1->2, 2->3, 3->4, 4->5
     upgrade: [
       { scrap: 220, crystal: 220 },
-      { scrap: 650, crystal: 650 },
+      { scrap: 450, crystal: 450 },
+      { scrap: 900, crystal: 900 },
+      { scrap: 1600, crystal: 1600 },
     ],
   };
 

@@ -111,10 +111,13 @@
   }
 
   function townHtml(g) {
-    const th = g.th, nx = th < 3 ? th + 1 : null, T = B.TH, cost = g.thCost();
+    const th = g.th,
+      T = B.TH,
+      nx = th < T.slots.length ? th + 1 : null,
+      cost = g.thCost();
     const row = (label, key, fmt) => `<tr><td>${label}</td><td>${fmt ? fmt(T[key][th - 1]) : T[key][th - 1]}${nx ? ` → <b>${fmt ? fmt(T[key][nx - 1]) : T[key][nx - 1]}</b>` : ''}</td></tr>`;
     let h = head('Hôtel de ville');
-    h += `<div class="card"><h4>Niveau ${th} / 3</h4>
+    h += `<div class="card"><h4>Niveau ${th} / ${T.slots.length}</h4>
       <p>Améliorer l\u2019hôtel de ville améliore toute la forteresse : plus d\u2019emplacements, plus de soldats et un niveau d\u2019amélioration maximal plus élevé.</p>
       <table class="cmp">
         ${row('Emplacements de bâtiments', 'slots')}
@@ -139,7 +142,7 @@
   function slotHtml(g, i) {
     let h = head(`Emplacement ${i + 1}`);
     if (i >= g.slotCount()) {
-      const need = i < 3 ? 1 : i < 5 ? 2 : 3;
+      const need = B.TH.slots.findIndex(count => i < count) + 1;
       return h + `<div class="card"><h4>Verrouillé</h4><p>Cet emplacement se débloque avec l\u2019hôtel de ville niveau ${need}.</p></div>`;
     }
     const s = g.slots[i];

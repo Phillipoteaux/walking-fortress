@@ -1,10 +1,12 @@
 /**
- * fortress-draw.js — Dessin de la forteresse ambulante (château steampunk sur pattes).
+ * fortress-draw.js — Dessin de la forteresse ambulante.
  *
- * Options o : { th (1..3), t (temps), walk (0..1 : amplitude de marche),
- *               planted (0..1 : pattes posées / foreuse active), lift (extra), hpRatio, flash }
- * Le niveau de l'hôtel de ville change l'apparence : tourelles plus grandes,
- * tour centrale plus haute, ornements dorés.
+ * Options o : { th (1..5), t (temps), walk (0..1 : amplitude de marche),
+ *               planted (0..1 : pattes posées / foreuse active), lift (extra), hpRatio, flash,
+ *               aim (rad, optionnel : rotation du canon du niveau 5) }
+ * Niveau 1 : 1 cheminée.  Niveau 2 : 2 cheminées, tourelles cerclées d'or.
+ * Niveau 3 : tourelles et toit plus grands, bordures dorées.
+ * Niveau 4 : + 2 cheminées d'angle.  Niveau 5 : + canon central.
  */
 (function (WF) {
   'use strict';
@@ -89,8 +91,120 @@
     ctx.lineCap = 'butt';
   }
 
+  const TAU = Math.PI * 2;
+
+  // ---------------------------------------------------------------
+  // TABLE DES CHEMINÉES
+  // ---------------------------------------------------------------
+  // Une ligne = une cheminée. Elle apparaît à partir de `minLevel`.
+  //   layer  : 'inner' (derrière, sous les engrenages) ou 'outer' (coins, niveau 4+)
+  //   x, y   : centre de la bouche
+  //   s      : échelle de la cheminée et des bouffées de fumée
+  //   mirror : -1 = dessinée en miroir (cheminée d'angle gauche)
+  //   rot    : inclinaison du panache (rad, dans le repère "côté droit")
+  //   drift  : dérive latérale de la fumée (px)
+  //   phase  : décalage du cycle de fumée (0..1), pour désynchroniser
+  //   pipe   : [départ, contrôle1, contrôle2] du tuyau (arrivée = x, y)
+  //   joint  : position du joint cuivré sur le tuyau
+  //   smoke  : nombre de bouffées par cheminée
+  // Pour ajouter une cheminée : ajouter une ligne ici, la fumée suit.
+  function outerChimney(sx, id) {
+    const o = sx < 0
+      ? { x: -49.85, pipe: [[-23.68, -19.29], [-38.70, -0.37], [-43.55, 19.04]], joint: [-44.76, 23.89] }
+      : { x: 50.41, pipe: [[24.25, -19.29], [39.28, -0.37], [44.12, 19.04]], joint: [45.3, 23.89] };
+    return {
+      id, layer: 'outer', minLevel: 4, sx,
+      x: o.x, y: 44.3, s: 1, mirror: sx, rot: -14 * Math.PI / 180,
+      drift: 5, phase: 0.3, smoke: 16, pipe: o.pipe, joint: o.joint
+    };
+  }
+  function innerChimney(sx, id, minLevel, phase) {
+    return {
+      id, layer: 'inner', minLevel, sx,
+      x: sx * 30, y: 61, s: 1, mirror: 1, rot: 0,
+      drift: sx * 5, phase, smoke: 16,
+      pipe: [[sx * 20, -7], [sx * 30, 15], [sx * 30, 35]],
+      joint: [sx * 30, 40]
+    };
+  }
+  const CHIMNEYS = [
+    innerChimney(1, 'IR', 1, 0.3),   // niveau 1 : une seule cheminée (à droite)
+    innerChimney(-1, 'IL', 2, 0),    // niveau 2+ : la gauche s'ajoute
+    outerChimney(-1, 'OL'),          // niveau 4+ : deux cheminées d'angle en plus
+    outerChimney(1, 'OR')
+  ];
+
+  // Joint cuivré (dessiné dans le repère de la cheminée : miroir + inclinaison)
+  function drawJoint(ctx, x, y, s, mirror, rot) {
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(mirror, 1); ctx.rotate(rot);
+    ctx.fillStyle = '#b87333'; ctx.strokeStyle = '#49301a'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, 5.5 * s, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f0c080';
+    ctx.beginPath(); ctx.arc(-s, -s, 2 * s, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  // Tuyau de cuivre (4 couches) + son joint
+  function drawPipe(ctx, c) {
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(c.pipe[0][0], c.pipe[0][1]);
+    ctx.bezierCurveTo(c.pipe[1][0], c.pipe[1][1], c.pipe[2][0], c.pipe[2][1], c.x, c.y);
+    for (const [col, w] of [['#321b10', 10], ['#925021', 7], ['#c9823e', 4.5], ['#f3bb70', 1.5]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
+    }
+    ctx.restore();
+    drawJoint(ctx, c.joint[0], c.joint[1], c.s, c.mirror, c.rot);
+  }
+
+  // Fumée blanche d'UNE cheminée. Tout est exprimé dans le repère de la
+  // cheminée (origine = bouche, y vers l'arrière), donc elle suit sa position,
+  // son miroir et son inclinaison.
+  function drawSmoke(ctx, c, t) {
+    const n = c.smoke == null ? 16 : c.smoke;
+    ctx.save();
+    ctx.translate(c.x, c.y); ctx.scale(c.mirror, 1); ctx.rotate(c.rot);
+    for (let i = 0; i < n; i++) {
+      const p = (t * 0.55 + i / n + c.phase) % 1;        // 0 = sortie, 1 = disparue
+      const px = Math.sin(t * 2 + i) * 3 + p * c.drift;  // oscillation + dérive
+      const py = p * 54;                                  // s'éloigne vers l'arrière
+      const r = (3 + p * 7) * c.s;                        // grossit en s'éloignant
+      ctx.fillStyle = `rgba(245,242,230,${0.65 * (1 - p)})`;
+      ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Bouche de cheminée + fumée
+  function drawChimney(ctx, c, t) {
+    const s = c.s;
+    ctx.save();
+    ctx.translate(c.x, c.y); ctx.scale(c.mirror, 1); ctx.rotate(c.rot);
+    // support métallique
+    ctx.fillStyle = '#49301a';
+    ctx.beginPath(); ctx.arc(0, 0, 10 * s, 0, TAU); ctx.fill();
+    // anneau de cuivre
+    ctx.fillStyle = '#b87333'; ctx.strokeStyle = '#f0c080'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, 8 * s, 0, TAU); ctx.fill(); ctx.stroke();
+    // ouverture noire
+    ctx.fillStyle = '#171717';
+    ctx.beginPath(); ctx.arc(0, 0, 5.5 * s, 0, TAU); ctx.fill();
+    // reflet intérieur
+    ctx.strokeStyle = '#6b5846'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(0, 0, 4.5 * s, Math.PI, Math.PI * 1.8); ctx.stroke();
+    ctx.restore();
+    drawSmoke(ctx, c, t);
+  }
+
   function draw(ctx, x, y, o) {
-    const th = o.th, t = o.t, walk = o.walk || 0, planted = o.planted == null ? 1 : o.planted;
+    const t = o.t, walk = o.walk || 0, planted = o.planted == null ? 1 : o.planted;
+    // Niveau de la forteresse : 1..5.
+    // Les tailles (tourelles, toit, dents) progressent jusqu'au niveau 3 puis restent fixes ;
+    // les niveaux 4 et 5 ajoutent des éléments (cheminées d'angle, canon).
+    const lvl = Math.max(1, Math.min(5, Math.round(o.th || 1)));
+    const tb = Math.min(lvl, 3);
 
     ctx.save();
     ctx.translate(x, y);
@@ -515,8 +629,8 @@
 
     ctx.restore();
 
-    // Bordure dorée au niveau 3
-    if (th >= 3) {
+    // Bordure dorée à partir du niveau 3
+    if (lvl >= 3) {
       ctx.strokeStyle = '#f0c060';
       ctx.lineWidth = 2.5;
 
@@ -566,16 +680,21 @@
 
 
   // =============================================
-  // CIRCUIT DE VAPEUR STEAMPUNK
+  // CIRCUIT DE VAPEUR : tuyaux, engrenages latéraux, cheminées + fumée
   // =============================================
+  // Les cheminées présentes dépendent du niveau (voir CHIMNEYS en haut du
+  // fichier). Chaque cheminée dessine SA propre fumée : rien n'est codé
+  // "en dur" par côté, donc 1, 2 ou 4 cheminées fonctionnent pareil.
+
+  const chimneys = CHIMNEYS.filter(c => lvl >= c.minLevel);
+  const innerChimneys = chimneys.filter(c => c.layer === 'inner');
+  const outerChimneys = chimneys.filter(c => c.layer === 'outer');
 
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
   for (const sx of [-1, 1]) {
-
-    // PARAMÈTRES PERSONNALISABLES ====================================
 
     // Engrenages latéraux
     const gearX = sx * 45;      // Écartement gauche/droite
@@ -584,81 +703,14 @@
     const gearSpeed = 0.6;     // Vitesse de rotation
     const gearTeeth = 10;      // Nombre de dents
 
-    // Cheminées arrière
-    const chimneyX = sx * 30;  // Position horizontale
-    const chimneyY = 61;       // Position verticale
+    // Cheminée de ce côté (absente au niveau 1 côté gauche)
+    const chim = innerChimneys.find(c => c.sx === sx);
 
-    // =====================================
-    // 1. TUYAU ARRIÈRE
-    // =====================================
+    // 1. Tuyau + joint cuivré du tuyau
+    if (chim) drawPipe(ctx, chim);
 
-    // Le tuyau part sous l'engrenage
-    // et rejoint la cheminée arrière.
-
-    ctx.beginPath();
-
-    ctx.moveTo(
-      gearX + sx * -25,          // Départ X
-      gearY + 8       // Départ Y
-    );
-
-    // Courbe vers l'arrière
-    ctx.bezierCurveTo(
-      sx * 30, 15,    // Premier point de contrôle
-      sx * 30, 35,    // Deuxième point de contrôle
-      chimneyX,       // Arrivée X
-      chimneyY        // Arrivée Y
-    );
-
-    // Couche sombre
-    ctx.strokeStyle = '#321b10';
-    ctx.lineWidth = 10;
-    ctx.stroke();
-
-    // Cuivre foncé
-    ctx.strokeStyle = '#925021';
-    ctx.lineWidth = 7;
-    ctx.stroke();
-
-    // Cuivre brillant
-    ctx.strokeStyle = '#c9823e';
-    ctx.lineWidth = 4.5;
-    ctx.stroke();
-
-    // Reflet doré
-    ctx.strokeStyle = '#f3bb70';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // =====================================
-    // 2. JOINTS CUIVRÉS
-    // =====================================
-
-    // Positions des joints
-    const joints = [
-      [gearX, gearY + 8],
-      [sx * 30, 40]
-    ];
-
-    for (const [jx, jy] of joints) {
-
-      // Base cuivrée
-      ctx.fillStyle = '#b87333';
-      ctx.strokeStyle = '#49301a';
-      ctx.lineWidth = 1.5;
-
-      ctx.beginPath();
-      ctx.arc(jx, jy, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Reflet doré
-      ctx.fillStyle = '#f0c080';
-
-      ctx.beginPath();
-      ctx.arc(jx - 1, jy - 1, 2, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // 2. Joint cuivré sous l'engrenage
+    drawJoint(ctx, gearX, gearY + 8, 1, 1, 0);
 
     // =====================================
     // 3. ENGRENAGE LATÉRAL
@@ -758,81 +810,15 @@
 
     ctx.restore();
 
-    
-    // =========================================
-    // CHEMINÉE ARRIÈRE
-    // =========================================
-
-    // Support métallique
-    ctx.fillStyle = '#49301a';
-    ctx.beginPath();
-    ctx.arc(chimneyX, chimneyY, 10, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Anneau de cuivre
-    ctx.fillStyle = '#b87333';
-    ctx.strokeStyle = '#f0c080';
-    ctx.lineWidth = 1.5;
-
-    ctx.beginPath();
-    ctx.arc(chimneyX, chimneyY, 8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Ouverture noire
-    ctx.fillStyle = '#171717';
-
-    ctx.beginPath();
-    ctx.arc(chimneyX, chimneyY, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Reflet intérieur
-    ctx.strokeStyle = '#6b5846';
-    ctx.lineWidth = 1;
-
-    ctx.beginPath();
-    ctx.arc(
-      chimneyX,
-      chimneyY,
-      4.5,
-      Math.PI,
-      Math.PI * 1.8
-    );
-    ctx.stroke();
-
-
-  // =========================================
-  // FUMÉE BLANCHE VERS L'ARRIÈRE
-  // =========================================
-
-  for (let i = 0; i < 16; i++) {
-
-    const p =
-      (t * 0.55 + i / 16 + (sx > 0 ? 0.3 : 0)) % 1;
-
-    // Légère oscillation horizontale
-    const smokeX =
-      chimneyX +
-      Math.sin(t * 2 + i) * 3 +
-      p * sx * 5;
-    
-    const smokeY = chimneyY + p * 54; // Déplacement vers le bas
-    const radius = 3 + p * 7; // La fumée grossit en s'éloignant
-
-    // Blanc légèrement ivoire
-    const alpha = 0.65 * (1 - p);
-    ctx.fillStyle = `rgba(245,242,230,${alpha})`;
-    ctx.beginPath();
-    ctx.arc(smokeX, smokeY, radius, 0, Math.PI * 2);
-    ctx.fill();
+    // 4. Cheminée + fumée blanche de cette cheminée
+    if (chim) drawChimney(ctx, chim, t);
   }
-}
 
-ctx.restore();
+  ctx.restore();
 
   // ========== TOURELLES D'ANGLE ==========
 
-  const rt = 11 + 2 * (th - 1);
+  const rt = 11 + 2 * (tb - 1);
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
     const x = sx * 58, y = sy * 48;
 
@@ -854,7 +840,7 @@ ctx.restore();
     ctx.arc(x - 2, y - 2, (rt - 3.5) * 0.45, 0, Math.PI * 2);
     ctx.fill();
 
-    if (th >= 2) {
+    if (lvl >= 2) {
       ctx.strokeStyle = '#f0c060';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -863,16 +849,45 @@ ctx.restore();
     }
   }
 
+  // ========== CHEMINÉES D'ANGLE (niveau 4+) ==========
+  // Dessinées au-dessus des tourelles, sous l'engrenage central.
+  for (const ch of outerChimneys) drawPipe(ctx, ch);
+  for (const ch of outerChimneys) drawChimney(ctx, ch, t);
+
+  // ========== CANON CENTRAL (niveau 5) ==========
+  // Pointe vers le haut par défaut ; o.aim (radians) le fait tourner.
+  if (lvl >= 5) {
+    ctx.save();
+    ctx.rotate(o.aim || 0);
+    // fût
+    ctx.fillStyle = '#3d4249';
+    ctx.fillRect(-9.9, -77.1, 19.8, 48.4);
+    // reflets métalliques
+    ctx.fillStyle = '#777b7e';
+    ctx.fillRect(-6.1, -77.1, 3, 48);
+    ctx.fillStyle = '#444849';
+    ctx.fillRect(-3.1, -77.1, 3, 48);
+    ctx.strokeStyle = '#1b1e22';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-9.9, -77.1, 19.8, 48.4);
+    // bague dorée
+    ctx.fillStyle = '#e0b060';
+    ctx.fillRect(-12.1, -66.1, 24.2, 6.6);
+    ctx.fillStyle = '#f0c080';
+    ctx.fillRect(-12.1, -66.1, 11, 6.6);
+    ctx.restore();
+  }
+
   // ========== ENGRENAGE CENTRAL + TOIT ROUGE D'ORIGINE ==========
 
-  const R = 22 + 4 * (th - 1); // Taille générale
+  const R = 22 + 4 * (tb - 1); // Taille générale
   const roofR = R + 4;         // Taille du toit rouge
 
   // Engrenage doré rotatif derrière le toit
   ctx.save();
   ctx.rotate(t * 0.4);
 
-  const teeth = 16 + th * 2;
+  const teeth = 16 + tb * 2;
 
   ctx.fillStyle = '#c9973f';
   ctx.strokeStyle = '#6b4a1a';
@@ -920,8 +935,8 @@ ctx.restore();
   ctx.arc(0, 0, 4, 0, Math.PI * 2);
   ctx.fill();
 
-  // Ornement niveau 3
-  if (th >= 3) {
+  // Ornement à partir du niveau 3
+  if (lvl >= 3) {
     ctx.strokeStyle = '#f0c060';
     ctx.lineWidth = 2;
     ctx.beginPath();

@@ -1,46 +1,44 @@
 **Prochaines etpaes**
 
 
+**High priority :**
 
-In game :
-
-\- Add evenement selon les terrain
-
-\- revoir face de la forteresse sur la carte
-
-\- augmenter difficulté (en cours)
+\- revoir face de la forteresse sur la carte + que la forteresse affichée corresponde à son vrai nv in game
 
 \- Add visuel pour chaque nv de forteresse + tout les 6 niveaux de troupes et bâtiments
 
-\- Faire un tuto pour le nv 1
+\- add 2 niveaux de forteresse
 
-\- AJouter un bouton boutique
+\- augmenter difficulté (en cours)
+
+
+**Medium priority :**
+
+\- Ajouter un menu sur la page carte en bas, avec bouton boutique, continuer (qui continue au dernier niveau débloqué) et un bouton pour gérer ses troupes
 
 \- add un timer
 
+\- modif projectile en fonction du niveau de troupes et batiments
+
+\- Faire un tuto pour le nv 1
+
+\- Add evenement selon les terrain
+
+\- Add mortier (bat), bombeur volant (unité), nouveau monstre et mécanique
+
+**Low priority :**
+
+\- ajouter musique et sons
+
+\- ajouter des succes + google play
+
+\- optimiser le code
 
 
 
 
-|Nv forteresse / visuel|Nv troupes / visuel|Nv bat / visuel|
-|-|-|-|
-|1 / actuel|1-6 / actuel|1-6 / actuel (sauf le rempart devient couleur bois)|
-|2 / actuel|7-12 / ajoute un motif couleur cuivre sur le casque |7-12 / ajoute des motif couleur cuivre (sauf sur le rempart qui devient couleur pierre)|
-|3 / actuel|13-18 / les armes (lance et arbalètes) deviennent couleur cuivre|13-18 / le canon et le lance huile grossissent un peu, des motif cuivré apparraissent sur le rempart|
-|4 / Ajoute 2 cheminées|19-24 / Les armes et les motifs sur le casques deviennent couleur or|19-24 / les motifs cuivré deviennent couleur or|
-|5 / Ajoute 2 roues dentés à l'avant|25-30 / ajoute des capes (jaune pour les recolteur, verte pour les arbaletiers, bleu pour les lanicers)|25-30 / tout les batiments prennent un aspect renforcé|
 
-
-
-
-
-
-
-
-
-\- Ajouter 2 niveaux de forteresse
-
-
+**Caractéristiques :**
 
 Max troupes : 20
 
@@ -59,6 +57,19 @@ Max lv bat : 30
 |3|18|18|12|5|
 |4|24|24|16|6|
 |5|30|30|20|7|
+
+
+
+
+**Visuels en fonction des niveaux**
+
+|Nv forteresse / visuel|Nv troupes / visuel|Nv bat / visuel|
+|-|-|-|
+|1 / actuel|1-6 / actuel|1-6 / actuel (sauf le rempart devient couleur bois)|
+|2 / actuel|7-12 / ajoute un motif couleur cuivre sur le casque |7-12 / ajoute des motif couleur cuivre (sauf sur le rempart qui devient couleur pierre)|
+|3 / actuel|13-18 / les armes (lance et arbalètes) deviennent couleur cuivre|13-18 / le canon et le lance huile grossissent un peu, des motif cuivré apparraissent sur le rempart|
+|4 / Ajoute 2 cheminées|19-24 / Les armes et les motifs sur le casques deviennent couleur or|19-24 / les motifs cuivré deviennent couleur or|
+|5 / Ajoute 2 roues dentés à l'avant|25-30 / ajoute des capes (jaune pour les recolteur, verte pour les arbaletiers, bleu pour les lanicers)|25-30 / tout les batiments prennent un aspect renforcé|
 
 
 

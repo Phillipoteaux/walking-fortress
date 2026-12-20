@@ -177,7 +177,11 @@
     }
 
     /* ------------------------------ Hôtel de ville ------------------------------ */
-    thCost() { return this.th >= 3 ? null : B.TH.upgrade[this.th - 1]; }
+    thCost() {
+      return this.th >= B.TH.slots.length
+        ? null
+        : B.TH.upgrade[this.th - 1];
+    }
     upgradeTH() {
       const cost = this.thCost();
       if (!cost) return fail('Hôtel de ville au niveau maximum');

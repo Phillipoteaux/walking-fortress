@@ -1,5 +1,5 @@
 /**
- * sprites.js — Dessin procédural (style minimaliste coloré) des troupes, monstres,
+ * sprites.js — Dessin procédural des troupes, monstres,
  * bâtiments, butins, projectiles et effets. Aucune image externe.
  */
 (function (WF) {
@@ -123,6 +123,7 @@
     const lunge = e.atk > 0 ? 3 : 0;
     ctx.translate(cx * lunge, cy * lunge);
 
+    // Dessin du monstre selon son type
     switch (e.type) {
       case 'rampant':
         legs(5, 3);
