@@ -24,7 +24,12 @@
         </div>`;
       this.mapHost = $('map-view'); this.mapView = null;
       // un tap en dehors de la boîte ferme la fenêtre d'un niveau
-      this.modal.addEventListener('click', (e) => { if (e.target === this.modal && this.app.state === 'map') this.closeLevel(); });
+      this.modal.addEventListener('click', (e) => {
+        if (e.target !== this.modal || this.app.state !== 'map') return;
+        // Ignore le clic de selection qui vient d'ouvrir la fenetre.
+        if (performance.now() - (this._levelShownAt || 0) < 300) return;
+        this.closeLevel();
+      });
       $('modal-box').addEventListener('click', (e) => this.onClick(e));
     },
 
@@ -71,7 +76,10 @@
       this.map.classList.remove('hidden');
       if (!this.mapView) {
         this.mapView = WF.WorldMap.create(this.mapHost, {
-          onSelect: (n) => this.showLevel(n),
+          // Ouvrir apres la fin du clic sur le canvas de la carte.
+          onSelect: (n) => setTimeout(() => {
+            if (this.app.state === 'map') this.showLevel(n);
+          }, 0),
           onLocked: () => this.toast('Termine le niveau précédent pour débloquer celui-ci.'),
         });
       }
@@ -88,6 +96,7 @@
         <p style="margin:0 0 10px"><b>${L.name(n)}</b>${done ? ' · ✔ terminé' : ''}</p>
         ${done ? '<p class="tiny" style="margin:0 0 6px">Rejoue ce niveau pour récolter des ressources.</p>' : ''}<p>Monstres de niveau <b>${first}</b> à <b>${last}</b><br><span class="tiny">3 vagues${final ? ' · combat final contre le Colosse' : ' · un boss clôt la 3e vague'}</span></p>
         <div class="stack"><button class="btn primary" data-act="play" data-level="${n}">${done ? 'Rejouer' : 'Jouer'}</button><button class="btn alt" data-act="closelevel">Fermer</button></div>`;
+      this._levelShownAt = performance.now();
       this.modal.classList.remove('hidden');
     },
     closeLevel() { this.hideModal(); if (this.mapView) this.mapView.clearSelection(); },
