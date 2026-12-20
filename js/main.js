@@ -299,7 +299,9 @@
         r.drawBattle(b, { time: this.time, selectedSlot: this.selectedSlot });
         WF.Screens.updateHud();
 
-      } else {                                    // titre / carte : fond animé
+      } else if (this.state === 'map') {          // la carte a son propre canvas (worldmap.js)
+        // rien à dessiner sur le canvas principal
+      } else {                                    // titre : fond animé
         const region = L.regionOf(Math.min(this.game.unlocked, L.LEVEL_COUNT));
         r.drawTravel({ region, time: this.time, scroll: this.time * 45, walk: 1, planted: 0, th: this.game.th });
       }

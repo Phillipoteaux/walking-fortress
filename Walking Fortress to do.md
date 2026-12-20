@@ -1,4 +1,4 @@
-**Prochaine etpaes**
+**Prochaines etpaes**
 
 
 
@@ -6,15 +6,13 @@ In game :
 
 \- Add evenement selon les terrain
 
+\- revoir face de la forteresse sur la carte
+
 \- augmenter difficulté (en cours)
 
 \- Add visuel pour chaque nv de forteresse + tout les 6 niveaux de troupes et bâtiments
 
-\- système de critique
-
 \- Faire un tuto pour le nv 1
-
-\- Revoir visuellement la carte, pour faire un cheminement verticale des regions avec un visuel de petit chateau ambulant entre chaque niveau à la candy crush
 
 \- AJouter un bouton boutique
 

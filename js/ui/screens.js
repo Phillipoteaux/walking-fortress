@@ -16,6 +16,15 @@
 
       this.title.addEventListener('click', (e) => this.onClick(e));
       this.map.addEventListener('click', (e) => this.onClick(e));
+      this.map.innerHTML = `
+        <div class="map-view" id="map-view" style="position:absolute;inset:0"></div>
+        <div class="map-head" style="position:absolute;top:0;left:0;right:0;z-index:3;padding:10px 12px 22px;background:linear-gradient(rgba(28,18,11,.88),rgba(28,18,11,0))">
+          <button class="btn alt icon" data-act="title" aria-label="Retour">⬅</button><h2>Carte</h2>
+          <div class="hud-res"><span class="res"><i class="ico ico-scrap"></i><b id="map-scrap">0</b></span><span class="res"><i class="ico ico-crystal"></i><b id="map-crystal">0</b></span></div>
+        </div>`;
+      this.mapHost = $('map-view'); this.mapView = null;
+      // un tap en dehors de la boîte ferme la fenêtre d'un niveau
+      this.modal.addEventListener('click', (e) => { if (e.target === this.modal && this.app.state === 'map') this.closeLevel(); });
       $('modal-box').addEventListener('click', (e) => this.onClick(e));
     },
 
@@ -27,16 +36,17 @@
         case 'play': if (+d.level <= app.game.unlocked) app.startLevel(+d.level); break;
         case 'title': this.showTitle(); break;
         case 'new':
-          if (window.confirm('Effacer la sauvegarde et recommencer ?')) { app.resetGame(); this.showMap(); }
+          if (window.confirm('Effacer la sauvegarde et recommencer ?')) { try { localStorage.removeItem('wf_map_fort'); } catch (err) { /* ignore */ } app.resetGame(); this.showMap(); }
           break;
         case 'next': this.hideModal(); app.startLevel(app.levelNo + 1); break;
         case 'retry': this.hideModal(); app.startLevel(app.levelNo); break;
         case 'tomap': this.hideModal(); app.quitToMap(); break;
+        case 'closelevel': this.closeLevel(); break;
       }
     },
 
     /* --------------------------- Écrans --------------------------- */
-    hideAll() { this.title.classList.add('hidden'); this.map.classList.add('hidden'); this.hideModal(); },
+    hideAll() { this.title.classList.add('hidden'); this.map.classList.add('hidden'); if (this.mapView) this.mapView.hide(); this.hideModal(); },
 
     showTitle() {
       this.hideAll(); this.app.setState('title');
@@ -54,30 +64,33 @@
     showMap() {
       this.hideAll(); this.app.setState('map');
       const g = this.app.game;
-      let h = `<div class="map-head"><button class="btn alt icon" data-act="title" aria-label="Retour">⬅</button><h2>Carte</h2>
-
-        <div class="hud-res"><span class="res"><i class="ico ico-scrap"></i><b>${U.fmt(g.stock.scrap)}</b></span><span class="res"><i class="ico ico-crystal"></i><b>${U.fmt(g.stock.crystal)}</b></span></div></div>
-
-        <p class="tiny" style="margin:0">Hôtel de ville niv. ${g.th} · niveau max des unités : ${g.maxUnitLevel()}.</p> <p class="tiny" style="margin:0 0 10px">Rejoue un niveau terminé pour obtenir des ressources.</p>`;
-
-        // const t = r.theme, first = L.monsterLevel(r.levels[0], 1), last = L.monsterLevel(r.levels[r.levels.length - 1], 3);
-        //         h += `<div class="region" style="background:linear-gradient(135deg, ${t.ground}, ${t.blotB})">
-        //           <h3>Région ${r.id + 1} — ${r.name}</h3><div class="sub">Monstres niveau ${first} à ${last}${r.levels.length === 1 ? ' · combat final' : ''}</div><div class="lvls">`;
-
-      for (const r of L.regions) {
-        const t = r.theme, first = L.monsterLevel(r.levels[0], 1), last = L.monsterLevel(r.levels[r.levels.length - 1], 3);
-        h += `<div class="region" style="background:linear-gradient(135deg, ${t.ground}, ${t.blotB})">
-          <h3>${r.id + 1} — ${r.name}</h3><div class="sub">Monstres niveau ${first} à ${last}${r.levels.length === 1 ? ' · combat final' : ''}</div><div class="lvls">`;
-        for (const n of r.levels) {
-          const locked = n > g.unlocked, done = g.completed[n], cur = n === g.unlocked && !done;
-          h += `<button class="lvl${locked ? ' locked' : ''}${done ? ' done' : ''}${cur ? ' cur' : ''}" data-act="play" data-level="${n}">
-            <b>${locked ? '🔒' : n}</b><small>${locked ? 'Verrouillé' : L.name(n)}</small></button>`;
-        }
-        h += '</div></div>';
+      $('map-scrap').textContent = U.fmt(g.stock.scrap); $('map-crystal').textContent = U.fmt(g.stock.crystal);
+      // la page carte a son propre canvas : plein cadre, sans marges ni défilement DOM
+      Object.assign(this.map.style, { padding: '0', overflow: 'hidden' });
+      if (getComputedStyle(this.map).position === 'static') this.map.style.position = 'relative';
+      this.map.classList.remove('hidden');
+      if (!this.mapView) {
+        this.mapView = WF.WorldMap.create(this.mapHost, {
+          onSelect: (n) => this.showLevel(n),
+          onLocked: () => this.toast('Termine le niveau précédent pour débloquer celui-ci.'),
+        });
       }
-      this.map.innerHTML = h;
-      this.map.classList.remove('hidden'); this.map.scrollTop = 0;
+      this.mapView.show({ unlocked: Math.min(g.unlocked, L.LEVEL_COUNT), completed: g.completed, th: g.th });
     },
+
+    /** Fenêtre d'un niveau (tap sur la carte) : numéro, nom, région, niveau des monstres. */
+    showLevel(n) {
+      const g = this.app.game, r = L.regionOf(n), first = L.monsterLevel(n, 1), last = L.monsterLevel(n, 3);
+      const done = g.completed[n], final = n >= L.LEVEL_COUNT;
+      $('modal-box').innerHTML = `
+        <p class="tiny" style="margin:0">${r.name}</p>
+        <h2 style="margin:2px 0">Niveau ${n}</h2>
+        <p style="margin:0 0 10px"><b>${L.name(n)}</b>${done ? ' · ✔ terminé' : ''}</p>
+        ${done ? '<p class="tiny" style="margin:0 0 6px">Rejoue ce niveau pour récolter des ressources.</p>' : ''}<p>Monstres de niveau <b>${first}</b> à <b>${last}</b><br><span class="tiny">3 vagues${final ? ' · combat final contre le Colosse' : ' · un boss clôt la 3e vague'}</span></p>
+        <div class="stack"><button class="btn primary" data-act="play" data-level="${n}">${done ? 'Rejouer' : 'Jouer'}</button><button class="btn alt" data-act="closelevel">Fermer</button></div>`;
+      this.modal.classList.remove('hidden');
+    },
+    closeLevel() { this.hideModal(); if (this.mapView) this.mapView.clearSelection(); },
 
     /* ----------------------------------- HUD ----------------------------------- */
     /** Met à jour le HUD (appelé souvent : on n'écrit dans le DOM que si ça change). */
