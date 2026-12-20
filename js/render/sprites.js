@@ -18,38 +18,83 @@
   }
 
   /* ================================ Troupes ================================ */
+  // Sprites redessinés d'après les SVG par palier (1-6, 7-12, 13-18, 19-24, 25-30).
+  // Échelle des SVG : 8 px SVG = 1 unité de jeu. Tout est dessiné dans un repère local
+  // tourné vers t.face : +x = devant, origine = centre du corps.
+  const TROOP_TIERS = {
+    lancier: [
+      { tip: '#dfe6ec', body: '#3b7bd0', bodyStroke: '#1d3f73', helm: '#cfd6dd', helmStroke: '#6b7680' },                      // 1-6
+      { tip: '#dfe6ec', body: '#3b7bd0', bodyStroke: '#1d3f73', helm: '#f0c080', helmStroke: '#b87333' },                      // 7-12
+      { tip: '#f0c080', body: '#3b7bd0', bodyStroke: '#b87333', helm: '#f0c080', helmStroke: '#b87333' },                      // 13-18
+      { tip: '#c9973f', body: '#3b7bd0', bodyStroke: '#c9973f', helm: '#f0c060', helmStroke: '#c9973f' },                      // 19-24
+      { tip: '#c9973f', body: '#3b7bd0', bodyStroke: '#c9973f', helm: '#f0c060', helmStroke: '#c9973f', cape: '#1d3f73' },     // 25-30
+    ],
+    arbaletier: [
+      { body: '#4e9a4a', bodyStroke: '#25522a', bow: '#5a3a1c', head: '#8b5a2b', headStroke: '#4a2f15' },                      // 1-6
+      { body: '#4e9a4a', bodyStroke: '#25522a', bow: '#5a3a1c', head: '#f0c080', headStroke: '#b87333' },                      // 7-12
+      { body: '#4e9a4a', bodyStroke: '#b87333', bow: '#b87333', head: '#f0c080', headStroke: '#b87333' },                      // 13-18
+      { body: '#4e9a4a', bodyStroke: '#c9973f', bow: '#c9973f', head: '#f0c060', headStroke: '#c9973f' },                      // 19-24
+      { body: '#4e9a4a', bodyStroke: '#c9973f', bow: '#c9973f', head: '#f0c060', headStroke: '#c9973f', cape: '#25522a' },     // 25-30
+    ],
+    recolteur: [
+      { pack: '#7a4a22', arms: '#e7d3a8', head: '#e7d3a8', headStroke: '#7a5a2a' },                                            // 1-6
+      { pack: '#7a4a22', arms: '#e7d3a8', head: '#5a3a1c', headStroke: '#7a5a2a' },                                            // 7-12
+      { pack: '#7a4a22', arms: '#7a4510', head: '#5a3a1c', headStroke: '#7a5a2a' },                                            // 13-18
+      { pack: '#7a4a22', arms: '#7a4510', head: '#f0c060', headStroke: '#c9973f' },                                            // 19-24
+      { pack: '#c9973f', arms: '#7a4510', head: '#f0c060', headStroke: '#c9973f' },                                            // 25-30
+    ],
+  };
+  /** Palier visuel (0 = 1-6, 1 = 7-12, … 4 = 25-30) d'après le niveau de la troupe. */
+  const troopTier = t => Math.min(4, Math.max(0, Math.floor(((t.level || 1) - 1) / 6)));
+
+  const polyline = (ctx, pts, col, lw) => {
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+  };
+  const polygon = (ctx, pts, col) => {
+    ctx.fillStyle = col; ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+  };
+
   function drawTroop(ctx, t) {
     if (t.dead) return;
     const bob = t.moving ? Math.sin(t.anim * 14) * 1.2 : Math.sin(t.anim * 3) * 0.3;
     ctx.save(); ctx.translate(t.x, t.y + bob);
     shadow(ctx, 6);
-    const f = t.face, cx = Math.cos(f), cy = Math.sin(f);
-    
-    if (t.type === 'lancier') {
-      const thrust = t.atk > 0 ? 7 * (t.atk / 0.18) : 0;
-      ctx.strokeStyle = '#7a5230'; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.moveTo(cx * -2, cy * -2); ctx.lineTo(cx * (16 + thrust), cy * (16 + thrust)); ctx.stroke();
-      ctx.fillStyle = '#dfe6ec'; ctx.beginPath();
-      ctx.moveTo(cx * (21 + thrust), cy * (21 + thrust)); ctx.lineTo(cx * (15 + thrust) - cy * 2.4, cy * (15 + thrust) + cx * 2.4); ctx.lineTo(cx * (15 + thrust) + cy * 2.4, cy * (15 + thrust) - cx * 2.4); ctx.fill();
-      circle(ctx, 0, 0, 6.2, '#3b7bd0', '#1d3f73', 1.2);
-      circle(ctx, cx * 1.2, cy * 1.2 - 1, 3.8, '#cfd6dd', '#6b7680', 1);
-      circle(ctx, -cx * 3, -cy * 3 - 1, 1.6, '#d9453b');
-    } else if (t.type === 'arbaletier') {
-      circle(ctx, 0, 0, 5.8, '#4e9a4a', '#25522a', 1.2);
-      circle(ctx, 0, -1, 3.6, '#8b5a2b', '#4a2f15', 1);
-      ctx.strokeStyle = '#5a3a1c'; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.moveTo(cx * 2, cy * 2); ctx.lineTo(cx * 12, cy * 12); ctx.stroke();           // fût
-      ctx.beginPath(); ctx.moveTo(cx * 9 - cy * 6, cy * 9 + cx * 6); ctx.lineTo(cx * 9 + cy * 6, cy * 9 - cx * 6); ctx.stroke(); // arc
-      if (t.atk > 0) circle(ctx, cx * 13, cy * 13, 1.8, '#fff3c4');
-    } else {
+    const tier = troopTier(t);
 
-      // récolteur : sac à dos + lunettes d'aviateur steampunk
-      ctx.fillStyle = '#7a4a22'; ctx.fillRect(-cx * 7 - 3, -cy * 7 - 3, 6, 6);
-      circle(ctx, 0, 0, 5.8, '#e08a2b', '#7a4510', 1.2);
-      circle(ctx, cx * 1.2, cy * 1.2 - 1, 3.5, '#e7d3a8', '#7a5a2a', 1);
-      circle(ctx, cx * 2.6 - 1.4, cy * 2.6 - 1, 1.2, '#2b2b2b'); circle(ctx, cx * 2.6 + 1.4, cy * 2.6 - 1, 1.2, '#2b2b2b');
-      ctx.strokeStyle = '#c9c9c9'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(cx * 4, cy * 4); ctx.lineTo(cx * 10, cy * 10); ctx.stroke();
+    ctx.save(); ctx.rotate(t.face);
+    if (t.type === 'lancier') {
+      const P = TROOP_TIERS.lancier[tier];
+      const thrust = t.atk > 0 ? 7 * (t.atk / 0.18) : 0;
+      polyline(ctx, [[-2, 0], [16 + thrust, 0]], '#7a5230', 1.8);                                           // hampe
+      polygon(ctx, [[21 + thrust, 0], [15 + thrust, 2.4], [15 + thrust, -2.4]], P.tip);                     // fer de lance
+      circle(ctx, 0, 0, 6.2, P.body, P.bodyStroke, 1.2);                                                    // corps
+      if (P.cape) polygon(ctx, [[-1.78, 2.38], [-9.53, 5.25], [-9.53, -5.13], [-1.78, -2.5]], P.cape);      // cape
+      circle(ctx, 1.6, 0.05, 3.8, P.helm, P.helmStroke, 1);                                                 // casque
+      circle(ctx, -2.6, -0.03, 1.6, '#d9453b');                                                             // plumet
+    } else if (t.type === 'arbaletier') {
+      const P = TROOP_TIERS.arbaletier[tier];
+      circle(ctx, 0, 0, 5.8, P.body, P.bodyStroke, 1.2);                                                    // corps
+      polyline(ctx, [[2, 0], [12, 0]], '#5a3a1c', 1.8);                                                     // fût
+      ctx.lineJoin = 'miter';
+      polyline(ctx, [[8.22, 6], [10.16, 0], [8.22, -6]], P.bow, 1.8);                                       // arc
+      if (P.cape) polygon(ctx, [[-1.64, 2.63], [-9.39, 5.5], [-9.39, -4.88], [-1.64, -2.25]], P.cape);      // cape
+      circle(ctx, 0.5, -0.13, 3.6, P.head, P.headStroke, 1);                                                // tête
+      if (t.atk > 0) circle(ctx, 13, 0, 1.8, '#fff3c4');                                                    // éclat du tir
+    } else {
+      // récolteur : sac à dos, bras tendus, lunettes d'aviateur steampunk
+      const P = TROOP_TIERS.recolteur[tier];
+      ctx.fillStyle = P.pack; ctx.fillRect(-10, -3, 6, 6);                                                  // sac à dos
+      circle(ctx, 0, 0, 5.8, '#e08a2b', '#7a4510', 1.2);                                                    // corps
+      polyline(ctx, [[2.52, -2.63], [7.64, -2.63]], P.arms, 1.3);                                           // bras
+      polyline(ctx, [[2.52, 2.63], [7.64, 2.63]], P.arms, 1.3);
+      circle(ctx, 1.2, -0.13, 3.5, P.head, P.headStroke, 1);                                                // tête
+      circle(ctx, 3.84, -1.43, 1.2, '#b87333');                                                             // lunettes
+      circle(ctx, 3.84, 1.2, 1.2, '#b87333');
     }
+    ctx.restore();
+
     if (t.flash > 0) circle(ctx, 0, 0, 7, 'rgba(255,255,255,.55)');
     if (t.hp < t.maxHp) hpBar(ctx, 0, -11, 14, t.hp / t.maxHp, '#6fcf6f');
     ctx.restore();
