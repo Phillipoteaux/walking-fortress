@@ -5,11 +5,7 @@
 
 \- revoir face de la forteresse sur la carte + que la forteresse affichée corresponde à son vrai nv in game
 
-\- Add visuel pour chaque nv de forteresse + tout les 6 niveaux de troupes et bâtiments
-
-\- add 2 niveaux de forteresse
-
-\- augmenter difficulté (en cours)
+\- augmenter difficulté (en cours) : augmenter pv des lanciers, reduire ceux des monstres basique mais augmenter leur nombre
 
 
 **Medium priority :**
