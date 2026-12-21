@@ -24,7 +24,7 @@
           <div class="hud-res"><span class="res"><i class="ico ico-scrap"></i><b id="map-scrap">0</b></span><span class="res"><i class="ico ico-crystal"></i><b id="map-crystal">0</b></span></div>
         </div>
         <!-- Barre de navigation de la carte, au-dessus du canvas -->
-        <nav class="map-actions" aria-label="Gestion de la base">
+        <nav class="map-actions">
           <button class="btn alt" data-act="maptroops">Troupes</button>
           <button class="btn alt" data-act="abilities">Capacités</button>
           <button class="btn alt" data-act="maphelp"> ? </button>
@@ -135,13 +135,29 @@
       const g = this.app.game;
       let html = '<h2>Capacités spéciales</h2><p class="note">Une seule capacité équipée à la fois.</p>';
       for (const type of (B.abilityOrder || [])) {
+        
+        // ÉTAT DE DÉBLOCAGE
+        const ability = B.abilities[type];
+        const unlocked = B.abilityUnlocked(
+          type,
+          this.app.game.th
+        );
+
+        //<div class="grid2"><button class="btn alt" data-act="ability-equip" data-type="${type}">${equipped ? '✓ Équipée' : 'Équiper'}</button>
+
         const a = B.abilities[type], lvl = g.abilityLevels[type] || 1;
         const equipped = g.selectedAbility === type;
         const max = B.ABILITY_MAX_LEVEL;
         const cost = lvl < max ? B.abilityUpgradeCost(type, lvl) : null;
         html += `<div class="card"><h4>${a.icon || '⚙'} ${a.name} <span class="tag">Nv. ${lvl}/${max}</span></h4>
           <p>${a.desc}</p><p class="note">Recharge : ${a.cooldown}s${a.duration ? ` · Durée : ${B.abilityStat(type, lvl, 'duration')}s` : ''}${a.damage !== undefined ? ` · Dégâts : ${B.abilityStat(type, lvl, 'damage')}` : ''}</p>
-          <div class="grid2"><button class="btn alt" data-act="ability-equip" data-type="${type}">${equipped ? '✓ Équipée' : 'Équiper'}</button>
+          
+          ${unlocked
+            ? `<button class="btn "card${unlocked ? '' : ' ability-locked'}"" data-act="ability-equip" data-type="${type}">
+                ${equipped ? '✓ Équipée' : 'Équiper'}
+              </button>`
+            : `<span class="tag">🔒 Hôtel de ville niv. ${ability.unlockTH}</span>`
+          }
           ${cost ? `<button class="btn" data-act="ability-upgrade" data-type="${type}">Améliorer ${costHtmlAbility(cost, g)}</button>` : '<span class="tag">Niveau max</span>'}</div></div>`;
       }
       html += '<button class="btn alt block" data-act="closelevel">Fermer</button>';

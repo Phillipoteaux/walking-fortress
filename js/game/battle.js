@@ -236,22 +236,38 @@
     update(dt) {
       this.t += dt;
 
-
-      // =====================================
       // MISE À JOUR DES CAPACITÉS
-      // =====================================
 
-      // Recharge
-      this.ability.cooldown = Math.max(
-        0,
-        this.ability.cooldown - dt
-      );
+      if (this.ability.active > 0) {
 
-      // Durée de l'effet actif
-      this.ability.active = Math.max(
-        0,
-        this.ability.active - dt
-      );
+        // Réduire uniquement la durée active
+        this.ability.active = Math.max(
+          0,
+          this.ability.active - dt
+        );
+
+        // Lorsque l'effet se termine,
+        // démarrer le temps de recharge complet.
+        if (this.ability.active === 0) {
+
+          const type = this.game.selectedAbility;
+          const cfg = B.abilities[type];
+
+          if (cfg) {
+            this.ability.cooldown = cfg.cooldown;
+          }
+        }
+
+      } else {
+
+        // Réduire le temps de recharge uniquement
+        // lorsqu'aucun effet n'est actif.
+        this.ability.cooldown = Math.max(
+          0,
+          this.ability.cooldown - dt
+        );
+
+      }
 
       // Animation du recul du canon
       this.fort.cannonRecoil = Math.max(
@@ -909,13 +925,32 @@
 
       const ability = B.abilities[type];
 
+      // Vérifier que la capacité est débloquée
+            if (!B.abilityUnlocked(type, this.game.th)) {
+              return {
+                ok: false,
+                msg: `Capacité débloquée au TH niveau ${ability.unlockTH}`
+              };
+            }
+
       if (!ability) {
         return { ok: false, msg: 'Capacité inconnue' };
       }
 
-      // Vérification du temps de recharge
+      // Empêcher l'activation pendant l'effet
+      if (this.ability.active > 0) {
+        return {
+          ok: false,
+          msg: 'Capacité déjà active'
+        };
+      }
+
+      // Empêcher l'activation pendant la recharge
       if (this.ability.cooldown > 0) {
-        return { ok: false, msg: 'Capacité en recharge' };
+        return {
+          ok: false,
+          msg: 'Capacité en recharge'
+        };
       }
 
       // Niveau actuel
@@ -1047,8 +1082,10 @@
 
       }
 
-      // Démarrer le temps de recharge
-      this.ability.cooldown = ability.cooldown;
+      // Démarrer le temps de recharge apres la duration
+      this.ability.cooldown = this.ability.active > 0
+      ? 0
+      : ability.cooldown;
 
       return { ok: true };
     }

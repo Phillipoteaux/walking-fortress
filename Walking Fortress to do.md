@@ -13,6 +13,10 @@
 
 \- Wording modale nv
 
+\- supprimer les boutons d'améliorations pour les capacités non débloquée
+
+\- supprimer le bouton troupes de la carte
+
 
 **Medium priority :**
 

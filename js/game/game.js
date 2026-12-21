@@ -18,13 +18,27 @@
     // GESTION DES CAPACITÉS
     // =====================================================
 
-    // Sélectionner une capacité
+    // =====================================
+    // SÉLECTION D'UNE CAPACITÉ
+    // =====================================
+
     selectAbility(type) {
 
-      if (!B.abilities[type]) {
+      const ability = B.abilities[type];
+
+      // Vérifier que la capacité existe
+      if (!ability) {
         return fail('Capacité inconnue');
       }
 
+      // Vérifier le niveau TH requis
+      if (!B.abilityUnlocked(type, this.th)) {
+        return fail(
+          `Capacité disponible au niveau ${ability.unlockTH} de l'hôtel de ville`
+        );
+      }
+
+      // Équiper la capacité
       this.selectedAbility = type;
 
       return ok();
@@ -38,6 +52,13 @@
 
       if (!ability) {
         return fail('Capacité inconnue');
+      }
+
+      // Empêcher l'amélioration avant le déblocage
+      if (!B.abilityUnlocked(type, this.th)) {
+        return fail(
+          `Améliore l'hôtel de ville au niveau ${ability.unlockTH} pour débloquer cette capacité`
+        );
       }
 
       const level = this.abilityLevels[type] || 1;
@@ -78,7 +99,7 @@
       // =====================================
 
       // Une seule capacité sélectionnée
-      this.selectedAbility = 'cannon';
+      this.selectedAbility = 'overdrive';
 
       // Niveau de chaque capacité
       this.abilityLevels = {
@@ -102,6 +123,23 @@
 
       if (!B.abilities[this.selectedAbility]) {
         this.selectedAbility = 'cannon';
+      }
+
+      // =====================================
+      // VÉRIFICATION DES CAPACITÉS SAUVEGARDÉES
+      // =====================================
+
+      // Compléter les niveaux des capacités manquantes
+      this.abilityLevels = {
+        cannon: 1,
+        overdrive: 1,
+        harvest: 1,
+        ...this.abilityLevels
+      };
+
+      // Si la capacité sauvegardée n'est pas débloquée, équiper automatiquement Surchauffe.
+      if (!B.abilityUnlocked(this.selectedAbility, this.th)) {
+        this.selectedAbility = 'overdrive';
       }
     }
 

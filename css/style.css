@@ -58,23 +58,79 @@ button { font-family: inherit; color: inherit; }
 
 /* ---------- Scène ---------- */
 #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #1c120b; }
-#btn-ability { 
-  position: absolute; 
-  right: 12px; 
-  border-radius: 100%;
-  bottom: 12px; 
-  z-index: 6;
+#btn-ability {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
   width: 56px;
   height: 56px;
-  background: linear-gradient(var(--brass-l), var(--brass));
-  border: 2px solid #c9973f; 
-  box-shadow: 0 3px 12px #0008; 
+  border-radius: 50%;
+  background: linear-gradient(
+    var(--brass-l),
+    var(--brass)
+  );
+  border: 2px solid #c9973f;
+  box-shadow: 0 3px 12px #0008;
+  z-index: 6;
+  isolation: isolate;
+  overflow: hidden;
+  --ability-fill: #62594d;
+  --fill-angle: 0deg;
+  cursor: pointer;
+  touch-action: manipulation;
 }
-#btn-ability:disabled { 
-  opacity: .55; 
+#btn-ability::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 0deg,
+    var(--ability-fill) 0deg,
+    var(--ability-fill) var(--fill-angle),
+    transparent var(--fill-angle),
+    transparent 360deg
+  );
+  z-index: 0;
+  pointer-events: none;
+  display: none;
+}
+#btn-ability[data-ability-state="active"]::before {
+  display: block;
+}
+#btn-ability .ability-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 25px;
+  font-weight: bold;
+  pointer-events: none;
+}
+#btn-ability[data-ability-state="cooldown"] .ability-content {
+  font-size: 17px;
+}
+#btn-ability:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 body[data-state="travel"] #btn-ability {
     display: none !important;
+}
+
+/* Capacité verrouillée */
+.ability-locked {
+  opacity: 0.6;
+  filter: grayscale(0.65);
+}
+
+/* Indication de déblocage */
+.ability-locked .tag {
+  color: #f0c060;
+  font-weight: bold;
 }
 
 /* Les commandes de la carte restent visibles au-dessus du canvas */

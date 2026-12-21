@@ -295,6 +295,138 @@
 
     quitToMap() { this.aimingAbility = false; this.save(); this.battle = null; this.travel = null; WF.Screens.travelLabel(null); WF.Screens.showMap(); },
 
+    // =====================================
+    // AFFICHAGE DU BOUTON DE CAPACITÉ
+    // =====================================
+
+    // =====================================
+    // AFFICHAGE DU BOUTON DE CAPACITÉ
+    // =====================================
+
+    updateAbilityButton() {
+
+      const btn = document.getElementById('btn-ability');
+      const b = this.battle;
+
+      if (!btn || !b || !b.ability) return;
+
+      // Capacité équipée
+      const type = this.game.selectedAbility;
+      const cfg = WF.Balance.abilities[type];
+
+      if (!cfg) return;
+
+      // Niveau actuel
+      const level = this.game.abilityLevels[type] || 1;
+
+      // Durée totale de la capacité
+      const duration = WF.Balance.abilityStat(
+        type,
+        level,
+        'duration'
+      );
+
+      const active = Math.max(0, b.ability.active);
+      const cooldown = Math.max(0, b.ability.cooldown);
+
+      // =====================================
+      // CONTENU DU BOUTON
+      // =====================================
+
+      // Créer le contenu une seule fois
+      let content = btn.querySelector('.ability-content');
+
+      if (!content) {
+        content = document.createElement('span');
+        content.className = 'ability-content';
+
+        btn.replaceChildren(content);
+      }
+
+      // Modifier le texte sans recréer l'élément
+      const setContent = (text) => {
+        if (content.textContent !== text) {
+          content.textContent = text;
+        }
+      };
+
+      // =====================================
+      // 1. CAPACITÉ ACTIVE
+      // =====================================
+
+      if (active > 0 && duration > 0) {
+
+        btn.dataset.abilityState = 'active';
+
+        // Progression entre 0 et 1
+        const progress = Math.max(
+          0,
+          Math.min(1, 1 - active / duration)
+        );
+
+        // Remplissage circulaire
+        btn.style.setProperty(
+          '--fill-angle',
+          `${progress * 360}deg`
+        );
+
+        // Afficher uniquement l'icône
+        setContent(cfg.icon);
+
+        btn.disabled = true;
+
+        btn.setAttribute(
+          'aria-label',
+          `${cfg.name} active`
+        );
+
+        return;
+      }
+
+      // =====================================
+      // 2. RECHARGEMENT
+      // =====================================
+
+      if (cooldown > 0) {
+
+        btn.dataset.abilityState = 'cooldown';
+
+        // Secondes restantes
+        const seconds = Math.ceil(cooldown);
+
+        // Masquer l'icône
+        setContent(`${seconds}s`);
+
+        btn.disabled = true;
+
+        btn.setAttribute(
+          'aria-label',
+          `${cfg.name} : ${seconds} secondes restantes`
+        );
+
+        return;
+      }
+
+      // =====================================
+      // 3. CAPACITÉ PRÊTE
+      // =====================================
+
+      btn.dataset.abilityState = 'ready';
+
+      btn.style.setProperty('--fill-angle', '0deg');
+
+      // Afficher l'icône
+      setContent(cfg.icon);
+
+      btn.disabled =
+        b.phase !== 'wave' && !this.aimingAbility;
+
+      btn.setAttribute(
+        'aria-label',
+        `Activer ${cfg.name}`
+      );
+    },
+
     /* ---------------------------------- Boucle ---------------------------------- */
     tick(ts) {
       const dt = Math.min(0.05, Math.max(0, (ts - this.last) / 1000)); this.last = ts; this.time += dt;
@@ -322,6 +454,7 @@
         }
         r.drawBattle(b, { time: this.time, selectedSlot: this.selectedSlot });
         WF.Screens.updateHud();
+        this.updateAbilityButton();
 
       } else if (this.state === 'map') {          // la carte a son propre canvas (worldmap.js)
         // rien à dessiner sur le canvas principal

@@ -189,13 +189,14 @@
 
     cannon: {
       name: 'Bombardement',
-      desc: 'Tir de canon infligeant de lourds dégâts dans une zone.',
+      unlockTH: 5, // Débloqué au TH niveau 5
+      desc: 'Tir de canon infligeant de lourds dégâts.',
       icon: '💣',   
       cooldown: 15, // Recharge en secondes    
-      damage: 120, // Dégâts de base    
+      damage: 320, // Dégâts de base    
       damagePerLevel: 30, // Dégâts supplémentaires par niveau    
       radius: 65, // Rayon de l'explosion      
-      upgradeCost: 50, // Coût de la première amélioration
+      upgradeCost: 150, // Coût de la première amélioration
 
       projectileSpeed: 240,  // Vitesse du boulet
       projectileRadius: 11,  // Taille du boulet
@@ -209,13 +210,14 @@
 
     overdrive: {
       name: 'Surchauffe',
-      desc: 'Double la cadence des bâtiments et intensifie la fumée.',
+      unlockTH: 1, // Disponible dès le départ
+      desc: 'Cadence de tir des batiments X2',
       icon: '🔥',
 
       cooldown: 20,
 
       // Durée au niveau 1
-      duration: 6,
+      duration: 10,
 
       // Durée supplémentaire par niveau
       durationPerLevel: 1,
@@ -231,27 +233,43 @@
 
     harvest: {
       name: 'Extraction intensive',
-      desc: 'Double les ressources rapportées par les récolteurs.',
+      unlockTH: 3, // Débloqué au TH niveau 3
+      desc: 'Ressources rapportées X2',
       icon: '💎',
 
-      cooldown: 7,
+      cooldown: 10,
 
-      duration: 5,
+      duration: 15,
       durationPerLevel: 1,
 
       // Multiplicateur de ressources
       lootMultiplier: 2,
 
-      upgradeCost: 50
+      upgradeCost: 75
     }
 
   };
 
+  // =====================================
+  // DÉBLOCAGE DES CAPACITÉS
+  // =====================================
+
+  // Vérifie si une capacité est disponible
+  // selon le niveau de l'hôtel de ville.
+  B.abilityUnlocked = (type, th) => {
+
+    const ability = B.abilities[type];
+
+    if (!ability) return false;
+
+    return th >= (ability.unlockTH || 1);
+  };
+
   // Ordre d'affichage dans le menu
   B.abilityOrder = [
-    'cannon',
     'overdrive',
-    'harvest'
+    'harvest',
+    'cannon'
   ];
 
   // Coût d'amélioration selon le niveau actuel
