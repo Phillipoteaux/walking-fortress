@@ -30,7 +30,7 @@
   B.TH = {
     // Index 0 = forteresse niv. 1, index 4 = forteresse niv. 5
     slots: [3, 4, 5, 6, 7],           // bâtiments disponibles
-    capacity: [4, 8, 12, 16, 20],    // troupes maximales
+    capacity: [6, 8, 12, 16, 20],    // troupes maximales
     maxUnitLevel: [6, 12, 18, 24, 30], // niveau max commun troupes/bâtiments
     hp: [900, 1250, 1650, 2050, 2400], // PV, progression proposée
     // Prix proposés pour passer au niveau suivant : 1->2, 2->3, 3->4, 4->5
@@ -46,17 +46,17 @@
   B.troops = {
     lancier: {
       name: 'Lancier', desc: 'Tient la ligne de front et protège la forteresse.',
-      hp: 70, dmg: 9, interval: 0.8, range: 20, speed: 52, aggro: 135, leash: 190,
+      hp: 80, dmg: 9, interval: 0.8, range: 20, speed: 52, aggro: 85, leash: 190,
       radius: 6.5, costMul: 1.0,
     },
     arbaletier: {
       name: 'Arbalétier', desc: 'Tire à distance.',
       hp: 42, dmg: 13, interval: 1.1, range: 145, speed: 60, projSpeed: 320,
-      radius: 6, costMul: 1.1,
+      radius: 6, costMul: 1.0,
     },
     recolteur: {
       name: 'Récolteur', desc: 'Ramasse le butin laissé au sol par les monstres.',
-      hp: 38, dmg: 0, speed: 88, radius: 6, costMul: 0.8,
+      hp: 38, dmg: 0, speed: 95, radius: 6, costMul: 0.8,
     },
   };
   B.troopOrder = ['lancier', 'arbaletier', 'recolteur'];
@@ -101,17 +101,17 @@
   B.buildings = {
     canon: {
       name: 'Canon', desc: 'Gros dégâts à distance.',
-      hp: 160, dmg: 30, interval: 2.0, range: 185, splash: 26, radius: 16,
-      buildCost: 45, costMul: 1.2,
+      hp: 190, dmg: 30, interval: 2.0, range: 185, splash: 26, radius: 16,
+      buildCost: 45, costMul: 1.0,
     },
     huile: {
       name: 'Lance-huile', desc: 'Nappe d\u2019huile brûlante : dégâts continus (ignore l\u2019armure) et ralentit.',
-      hp: 130, dmg: 7, tick: 0.5, duration: 3, interval: 2.6, range: 125, puddle: 34, slow: 0.45,
-      radius: 26, buildCost: 60, costMul: 1.1,
+      hp: 160, dmg: 10, tick: 0.5, duration: 3, interval: 2.6, range: 125, puddle: 34, slow: 0.45,
+      radius: 36, buildCost: 60, costMul: 1.0,
     },
     rempart: {
       name: 'Rempart', desc: 'Mur très résistant qui attire les attaques ennemies.',
-      hp: 520, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 0.9,
+      hp: 520, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 1.0,
     },
   };
   B.buildingOrder = ['canon', 'huile', 'rempart'];
@@ -120,7 +120,7 @@
   B.enemies = {
     rampant: {
       name: 'Rampant', kind: 'melee', armored: false,
-      hp: 42, dmg: 6, interval: 1.0, speed: 40, range: 14, radius: 8, armor: 0, drop: 'crystal',
+      hp: 40, dmg: 6, interval: 1.0, speed: 40, range: 14, radius: 8, armor: 0, drop: 'crystal',
     },
     brute: {
       name: 'Brute cuirassée', kind: 'melee', armored: true,
@@ -132,7 +132,7 @@
     },
     artilleur: {
       name: 'Artilleur cuirassé', kind: 'ranged', armored: true,
-      hp: 95, dmg: 15, interval: 2.1, speed: 26, range: 130, radius: 10, armor: 0.3, drop: 'scrap', projSpeed: 150,
+      hp: 85, dmg: 15, interval: 2.1, speed: 26, range: 130, radius: 10, armor: 0.3, drop: 'scrap', projSpeed: 150,
     },
     boss: {
       name: 'Colosse', kind: 'boss', armored: true,

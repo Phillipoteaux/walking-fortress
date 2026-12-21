@@ -72,6 +72,8 @@
         const armored = Math.random() < armoredShare;
         const ranged = Math.random() < rangedShare;
         const type = ranged ? (armored ? 'artilleur' : 'cracheur') : (armored ? 'brute' : 'rampant');
+
+        //lieu d'apparition randomisé
         const r = Math.random();
         const side = r < 0.6 ? 'top' : r < 0.8 ? 'left' : 'right';
         spawns.push({ t: i * interval + Math.random() * 0.3, type, side });

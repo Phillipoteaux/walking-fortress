@@ -94,8 +94,8 @@
         <p class="tiny" style="margin:0">${r.name}</p>
         <h2 style="margin:2px 0">Niveau ${n}</h2>
         <p style="margin:0 0 10px"><b>${L.name(n)}</b>${done ? ' · ✔ terminé' : ''}</p>
-        ${done ? '<p class="tiny" style="margin:0 0 6px">Rejoue ce niveau pour récolter des ressources.</p>' : ''}<p>Monstres de niveau <b>${first}</b> à <b>${last}</b><br><span class="tiny">3 vagues${final ? ' · combat final contre le Colosse' : ' · un boss clôt la 3e vague'}</span></p>
-        <div class="stack"><button class="btn primary" data-act="play" data-level="${n}">${done ? 'Rejouer' : 'Jouer'}</button><button class="btn alt" data-act="closelevel">Fermer</button></div>`;
+        <p>Monstres de niveau <b>${first}</b> à <b>${last}</b></p>
+        <div class="stack"><button class="btn primary" data-act="play" data-level="${n}">${done ? 'Rejouer' : 'Jouer'}</button><button class="btn alt" data-act="closelevel">Fermer</button></div>${done ? '<p class="tiny">Rejoue ce niveau pour récolter des ressources.</p>' : ''}`;
       this._levelShownAt = performance.now();
       this.modal.classList.remove('hidden');
     },
@@ -109,7 +109,7 @@
       set('scrap', h.scrap, U.fmt(g.stock.scrap)); set('crystal', h.crystal, U.fmt(g.stock.crystal));
       if (!b) return;
       set('lvl', h.level, `${app.levelNo} · ${L.name(app.levelNo)}`);
-      const wave = { prep: 'Préparation', wave: `Vague ${b.wave} / ${L.WAVES} · monstres niv. ${b.mLevel}`, intermission: `Vague ${b.wave} repoussée`, victory: 'Victoire !', defeat: 'Défaite' }[b.phase];
+      const wave = { prep: 'Préparation', wave: `Vague ${b.wave}`, intermission: `Vague ${b.wave} repoussée`, victory: 'Victoire !', defeat: 'Défaite' }[b.phase];
       set('wave', h.wave, wave);
       const ratio = Math.max(0, b.fort.hp / b.fort.maxHp);
       const w = (ratio * 100).toFixed(0) + '%';

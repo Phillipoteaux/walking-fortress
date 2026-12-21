@@ -3,12 +3,27 @@
 
 **High priority :**
 
-\- augmenter difficulté (en cours) : augmenter pv des lanciers, reduire ceux des monstres basique mais augmenter leur nombre
+\- gérer difficulté (en cours) : 
+    - reduire pv des monstres basique mais augmenter leur nombre
+    - enlever les monstres à distance du premier niveau et pouvoir gérer le taux d'apparitions de chaque monnstres selon les régions
+    - augmenter pv batiment
+
+\- Revoir z-index dee la forteresse posée
+
+\- add action au canon du th5 en mode capacité spéciale
+
+\- optimisation performance
+
+\- Wording modale nv
 
 
 **Medium priority :**
 
-\- Ajouter un menu sur la page carte en bas, avec bouton boutique, continuer (qui continue au dernier niveau débloqué) et un bouton pour gérer ses troupes
+\- Ajouter un menu sur la page carte en bas : 
+    - bouton boutique
+    - bouton "?" pour comment jouer (a mettre dans le menu de pause)
+    - bouton continuer (qui continue au dernier niveau débloqué)
+    - bouton pour gérer ses troupes
 
 \- add un timer
 
@@ -19,6 +34,12 @@
 \- Add evenement selon les terrain
 
 \- Add mortier (bat), bombeur volant (unité), nouveau monstre et mécanique
+
+\- revoir cercle rouge "cible"
+
+\- add 11 nv (carte)
+
+\- addvisuels en bas et en haut sur la page d'accueil
 
 **Low priority :**
 
