@@ -90,5 +90,18 @@ Max lv bat : 30
 
 
 
+|Paramètre |	Où le modifier|
+|Monstres autorisés par région |	spawnWeights|
+|Probabilité de chaque monstre |	Valeur dans spawnWeights|
+|Exception sur un niveau précis |	levelSpawnOverrides|
+|Nombre de monstres par vague |	const n|
+|Cadence d'apparition |	const interval|
+|Niveau des monstres |	monsterLevel()|
+|Apparition du boss |	if (wave === L.WAVES)|
+
+
+
+
+
 
 
