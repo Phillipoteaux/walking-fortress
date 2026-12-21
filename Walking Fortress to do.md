@@ -7,8 +7,6 @@
     - reduire pv des monstres basique mais augmenter leur nombre
     - augmenter pv batiment
 
-\- faire visuel pour bouton et capacités
-
 \- optimisation performance
 
 \- Wording modale nv
@@ -22,7 +20,7 @@
 
 **Medium priority :**
 
-\- Ajouter un menu sur la page carte en bas : 
+\- Ajouter un menu sur la page carte en bas (en cours) : 
     - bouton boutique
     - bouton "?" pour comment jouer (a mettre dans le menu de pause)
     - bouton continuer (qui continue au dernier niveau débloqué)
