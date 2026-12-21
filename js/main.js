@@ -11,7 +11,7 @@
 
   const App = {
     state: 'title', game: null, battle: null, travel: null, renderer: null,
-    levelNo: 1, speed: 1, selectedSlot: null, time: 0, last: 0, saveT: 0, hinted: false,
+    levelNo: 1, speed: 1, selectedSlot: null, time: 0, last: 0, saveT: 0, hinted: false, aimingAbility: false,
 
     init() {
       this.game = new WF.GameState(WF.Save.load());
@@ -51,14 +51,7 @@
         const b = this.battle; if (!b) return;
         if (b.phase === 'prep' || b.phase === 'intermission') { WF.Panels.close(); b.startWave(); }
         else if (b.phase === 'wave') this.speed = this.speed === 1 ? 2 : 1;
-        // Masquer la portée lors d'un clic hors du canvas
-        document.addEventListener('pointerdown', (e) => {
 
-          if (e.target !== cv) {
-            this.renderer.rangeSlot = null;
-          }
-
-        });
       });
 
       // =====================================================
@@ -66,6 +59,30 @@
       // =====================================================
 
       const cv = $('game');
+      // Un seul écouteur, installé lors de l'initialisation.
+      document.addEventListener('pointerdown', (e) => {
+        if (e.target !== cv) this.renderer.rangeSlot = null;
+      });
+
+      // Activation : bombardement = viser le terrain, autres = effet immédiat.
+      $('btn-ability').addEventListener('click', () => {
+        const b = this.battle;
+        if (!b || b.phase !== 'wave' || !b.ability || !BAbility() || typeof b.useAbility !== 'function') return;
+        if (b.ability.cooldown > 0) return this.toast('Capacité en recharge');
+        const type = this.game.selectedAbility;
+        if (type === 'cannon') {
+          this.aimingAbility = !this.aimingAbility;
+          this.toast(this.aimingAbility ? 'Bombardement : touche la zone ciblée (Échap pour annuler).' : 'Ciblage annulé');
+        } else {
+          const result = b.useAbility();
+          if (!result.ok) this.toast(result.msg);
+        }
+      });
+      const BAbility = () => WF.Balance.abilities?.[this.game.selectedAbility];
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') this.aimingAbility = false;
+      });
+
 
       let down = null;
       let holdTimer = null;
@@ -101,7 +118,7 @@
         // Déclenchement du clic prolongé
         holdTimer = setTimeout(() => {
 
-          if (!down) return;
+          if (!down || this.aimingAbility) return;
 
           // Déterminer la position dans le monde
           const p = this.renderer.toWorld(down.x, down.y);
@@ -207,6 +224,13 @@
       const b = this.battle;
       if (this.state !== 'battle' || !b || b.phase === 'victory' || b.phase === 'defeat') return;
 
+      // Le bombardement a priorité sur les ennemis, drops et bâtiments.
+      if (this.aimingAbility) {
+        const result = b.useAbility(p.x, p.y);
+        if (result.ok) this.aimingAbility = false;
+        else this.toast(result.msg);
+        return;
+      }
       // CIBLAGE MANUEL DES ENNEMIS
       let target = null;
       let bestDist = Infinity;
@@ -249,7 +273,7 @@
     /* --------------------------- Enchaînement des écrans --------------------------- */
     startLevel(n) {
       WF.Panels.close(); WF.Screens.hideAll();
-      this.levelNo = n; this.battle = null; this.speed = 1;
+      this.levelNo = n; this.battle = null; this.speed = 1; this.aimingAbility = false;
       this.renderer.setWorld(this.renderer.idealWorld());
       const region = L.regionOf(n);
       this.travel = { t: 0, dur: 3.4, region, scroll: 0 };
@@ -269,7 +293,7 @@
       setTimeout(() => { if (this.battle && this.battle.phase === type) { WF.Panels.close(); WF.Screens.showResult(type, res); } }, type === 'victory' ? 1200 : 900);
     },
 
-    quitToMap() { this.save(); this.battle = null; this.travel = null; WF.Screens.travelLabel(null); WF.Screens.showMap(); },
+    quitToMap() { this.aimingAbility = false; this.save(); this.battle = null; this.travel = null; WF.Screens.travelLabel(null); WF.Screens.showMap(); },
 
     /* ---------------------------------- Boucle ---------------------------------- */
     tick(ts) {

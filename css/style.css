@@ -58,6 +58,31 @@ button { font-family: inherit; color: inherit; }
 
 /* ---------- Scène ---------- */
 #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #1c120b; }
+#btn-ability { 
+  position: absolute; 
+  right: 12px; 
+  border-radius: 100%;
+  bottom: 12px; 
+  z-index: 6;
+  width: 56px;
+  height: 56px;
+  background: linear-gradient(var(--brass-l), var(--brass));
+  border: 2px solid #c9973f; 
+  box-shadow: 0 3px 12px #0008; 
+}
+#btn-ability:disabled { 
+  opacity: .55; 
+}
+body[data-state="travel"] #btn-ability {
+    display: none !important;
+}
+
+/* Les commandes de la carte restent visibles au-dessus du canvas */
+.map-actions { position: absolute; bottom: 12px; left: 8px; right: 8px;
+  z-index: 5; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 5px;
+  padding: 8px; border: 1px solid #b8864a; border-radius: 12px;
+  background: rgba(42,26,15,.94); }
+.map-actions .btn { padding: 8px 2px; font-size: clamp(10px,2.8vw,13px); min-width: 0; }
 #game { display: block; touch-action: none; }
 .toast { 
   position: absolute; 
@@ -89,7 +114,10 @@ button { font-family: inherit; color: inherit; }
 /* ---------- Barre du bas ---------- */
 #bar { display: flex; gap: 6px; padding: calc(12px + var(--sa-bot)); background: linear-gradient(#2e1d12, #3d2817); border-top: 2px solid var(--brass); z-index: 5; }
 #bar .btn { flex: 1; min-height: 48px; padding: 4px 2px; font-size: 13px; }
-#bar .btn.primary { flex: 1.5; font-size: 14px; }
+#bar .btn.primary { 
+  flex: 1.5; 
+  font-size: 14px; 
+}
 body[data-state="title"] #hud, body[data-state="title"] #bar,
 body[data-state="map"] #hud, body[data-state="map"] #bar,
 body[data-state="travel"] #bar, body[data-state="travel"] #hud { visibility: hidden; }
@@ -105,7 +133,8 @@ body[data-state="travel"] #bar, body[data-state="travel"] #hud { visibility: hid
   box-shadow: inset 0 1px 0 rgba(255,255,255,.3); 
 }
 .btn.primary { 
-  background: linear-gradient(#8fdc7a, #4aa54a); border-color: #23521f; 
+  background: linear-gradient(#8fdc7a, #4aa54a); 
+  border-color: #23521f; 
   color: #0f2a0d; 
 }
 .btn.alt { 

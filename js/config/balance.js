@@ -175,5 +175,111 @@
   /** Ressources au démarrage d'une nouvelle partie. */
   B.START = { scrap: 120, crystal: 60 };
 
+  
+
+  // =====================================================
+  // CAPACITÉS SPÉCIALES
+  // =====================================================
+
+  // Niveau maximum des capacités
+  B.ABILITY_MAX_LEVEL = 5;
+
+  // Configuration des capacités
+  B.abilities = {
+
+    cannon: {
+      name: 'Bombardement',
+      desc: 'Tir de canon infligeant de lourds dégâts dans une zone.',
+      icon: '💣',   
+      cooldown: 15, // Recharge en secondes    
+      damage: 120, // Dégâts de base    
+      damagePerLevel: 30, // Dégâts supplémentaires par niveau    
+      radius: 65, // Rayon de l'explosion      
+      upgradeCost: 50, // Coût de la première amélioration
+
+      projectileSpeed: 240,  // Vitesse du boulet
+      projectileRadius: 11,  // Taille du boulet
+      muzzleDistance: 65,    // Distance entre le canon et sa bouche
+      flightHeight: 22,      // Hauteur visuelle de la trajectoire
+
+      impactParticles: 24,   // Nombre de particules de fumée
+      impactShake: 0.8,      // Intensité du tremblement
+      impactRings: 3,        // Nombre d'ondes de choc
+    },
+
+    overdrive: {
+      name: 'Surchauffe',
+      desc: 'Double la cadence des bâtiments et intensifie la fumée.',
+      icon: '🔥',
+
+      cooldown: 20,
+
+      // Durée au niveau 1
+      duration: 6,
+
+      // Durée supplémentaire par niveau
+      durationPerLevel: 1,
+
+      // Multiplicateur de cadence
+      fireRateMultiplier: 2,
+
+      // Multiplicateur de fumée
+      smokeMultiplier: 3,
+
+      upgradeCost: 50
+    },
+
+    harvest: {
+      name: 'Extraction intensive',
+      desc: 'Double les ressources rapportées par les récolteurs.',
+      icon: '💎',
+
+      cooldown: 7,
+
+      duration: 5,
+      durationPerLevel: 1,
+
+      // Multiplicateur de ressources
+      lootMultiplier: 2,
+
+      upgradeCost: 50
+    }
+
+  };
+
+  // Ordre d'affichage dans le menu
+  B.abilityOrder = [
+    'cannon',
+    'overdrive',
+    'harvest'
+  ];
+
+  // Coût d'amélioration selon le niveau actuel
+  B.abilityUpgradeCost = (type, level) => {
+
+    const ability = B.abilities[type];
+
+    if (!ability) return null;
+
+    return {
+      crystal: Math.round(
+        ability.upgradeCost * Math.pow(1.6, level - 1)
+      )
+    };
+  };
+
+  // Récupérer une statistique selon le niveau
+  B.abilityStat = (type, level, stat) => {
+
+    const ability = B.abilities[type];
+
+    if (!ability) return 0;
+
+    const base = ability[stat] || 0;
+    const increase = ability[stat + 'PerLevel'] || 0;
+
+    return base + increase * (level - 1);
+  };
+
   WF.Balance = B;
 })(window.WF = window.WF || {});

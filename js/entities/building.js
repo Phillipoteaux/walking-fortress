@@ -56,7 +56,24 @@
       bd.aim = Math.atan2(e.y - bd.y, e.x - bd.x);
       if (bd.cd > 0) return;
       const mx = bd.x + Math.cos(bd.aim) * 16, my = bd.y + Math.sin(bd.aim) * 16;
-      bd.cd = d.interval; bd.recoil = 0.2;
+
+
+      // BONUS DE CADENCE DES BÂTIMENTS
+
+      // Vérifier si la surchauffe est active
+      const overdrive =
+        b.game.selectedAbility === 'overdrive' &&
+        b.ability.active > 0;
+
+      // Multiplicateur de cadence
+      const multiplier = overdrive
+        ? B.abilities.overdrive.fireRateMultiplier
+        : 1;
+
+
+
+      // Calcul du temps entre deux tirs
+      bd.cd = d.interval / multiplier; bd.recoil = 0.2;
       if (bd.type === 'canon') {
         // Tir anticipé : on vise là où l'ennemi sera à l'arrivée du boulet
         const dist = Math.hypot(e.x - bd.x, e.y - bd.y), flight = dist / 260;

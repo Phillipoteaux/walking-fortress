@@ -59,20 +59,74 @@
 
     /* ============================== Combat ============================== */
     drawBattle(b, view) {
-      const ctx = this.ctx, t = view.time, w = this.world;
+      const ctx = this.ctx;
+      const t = view.time;
+      const w = this.world;
+
+      // Préparer le Canvas
       this.begin(b.shake);
+
+      // Charger le décor de la région
       this.ensureScene(b.region);
+
+      // Dessiner le décor
       WF.Scenery.draw(ctx, this.scene, 0, t, w.fc);
 
-      WF.FortressDraw.draw(ctx, w.fc.x, w.fc.y, { th: b.game.th, t, walk: 0, planted: 1, hpRatio: b.fort.hp / b.fort.maxHp, flash: b.fort.flash });
+      // 1. PATTES DERRIÈRE LES EMPLACEMENTS
+      WF.FortressDraw.draw(ctx, w.fc.x, w.fc.y, {
+        th: b.game.th,
+        t,
+        walk: 0,
+        planted: 1,
+        hpRatio: b.fort.hp / b.fort.maxHp,
+        flash: b.fort.flash,
+        layer: 'legs'
+      });
 
-      // emplacements (plateformes) puis bâtiments
+
+      // 2. EMPLACEMENTS DE CONSTRUCTION
       const unlocked = b.game.slotCount();
       const hint = b.phase === 'prep' || b.phase === 'intermission';
       w.slots.forEach((pos, i) => {
-        S.drawSlot(ctx, pos, { locked: i >= unlocked, empty: !b.game.slots[i], hint, selected: view.selectedSlot === i, t });
+        S.drawSlot(ctx, pos, {
+          locked: i >= unlocked,
+          empty: !b.game.slots[i],
+          hint,
+          selected: view.selectedSlot === i,
+          t
+        });
       });
-      for (const bd of b.buildings) S.drawBuilding(ctx, bd, w.fc);
+
+
+      // 3. CORPS DE LA FORTERESSE
+      WF.FortressDraw.draw(ctx, w.fc.x, w.fc.y, {
+        th: b.game.th,
+        t,
+        walk: 0,
+        planted: 1,
+        hpRatio: b.fort.hp / b.fort.maxHp,
+        flash: b.fort.flash,
+
+        // Animation du canon central
+        aim: b.fort.cannonAim || 0,
+        recoil: b.fort.cannonRecoil || 0,
+
+        // Fumée renforcée pendant la surchauffe
+        smokeMultiplier:
+          b.game.selectedAbility === 'overdrive' &&
+          b.ability?.active > 0
+            ? WF.Balance.abilities.overdrive.smokeMultiplier
+            : 1,
+
+        layer: 'body'
+      });
+
+
+      // 4. BÂTIMENTS CONSTRUITS
+      for (const bd of b.buildings) {
+        S.drawBuilding(ctx, bd, w.fc);
+      }
+      
 
       // AFFICHAGE DE LA PORTÉE DU BÂTIMENT ==============================
 
@@ -167,6 +221,122 @@
       }
 
       for (const p of b.projectiles) S.drawProjectile(ctx, p);
+      
+      // PROJECTILES DE BOMBARDEMENT
+
+      for (const shot of b.specialShots) {
+
+        const p = Math.min(
+          1,
+          shot.elapsed / shot.duration
+        );
+
+        // Trajectoire légèrement arquée
+        const arcHeight =
+          Math.sin(p * Math.PI) * shot.flightHeight;
+
+        const x = shot.x;
+        const y = shot.y - arcHeight;
+
+        const r = shot.projectileRadius;
+
+        ctx.save();
+
+        // =====================================
+        // 1. TRAÎNÉE DE FUMÉE
+        // =====================================
+
+        const dx = shot.targetX - shot.startX;
+        const dy = shot.targetY - shot.startY;
+
+        const length = Math.hypot(dx, dy) || 1;
+
+        const ux = dx / length;
+        const uy = dy / length;
+
+        for (let i = 1; i <= 5; i++) {
+
+          const distance = i * 9;
+
+          ctx.fillStyle = `rgba(80,75,70,${0.25 * (1 - i / 6)})`;
+
+          ctx.beginPath();
+
+          ctx.arc(
+            x - ux * distance,
+            y - uy * distance,
+            r * (0.4 + i * 0.12),
+            0,
+            Math.PI * 2
+          );
+
+          ctx.fill();
+        }
+
+        // =====================================
+        // 2. OMBRE DU BOULET
+        // =====================================
+
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+
+        ctx.beginPath();
+        ctx.ellipse(
+          shot.x + 5,
+          shot.y + 6,
+          r,
+          r * 0.5,
+          0,
+          0,
+          Math.PI * 2
+        );
+
+        ctx.fill();
+
+        // =====================================
+        // 3. BOULET MÉTALLIQUE
+        // =====================================
+
+        ctx.fillStyle = '#30363b';
+        ctx.strokeStyle = '#111417';
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // =====================================
+        // 4. REFLET MÉTALLIQUE
+        // =====================================
+
+        ctx.fillStyle = '#929ba0';
+
+        ctx.beginPath();
+        ctx.ellipse(
+          x - r * 0.3,
+          y - r * 0.35,
+          r * 0.35,
+          r * 0.2,
+          -0.5,
+          0,
+          Math.PI * 2
+        );
+
+        ctx.fill();
+
+        // =====================================
+        // 5. ANNEAU CUIVRÉ
+        // =====================================
+
+        ctx.strokeStyle = '#c9973f';
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+      }
       for (const f of b.fx) S.drawFx(ctx, f);
       for (const f of b.floats) S.drawFloat(ctx, f);
 

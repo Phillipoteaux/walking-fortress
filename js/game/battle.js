@@ -31,11 +31,30 @@
 
       this.fort = { kind: 'fort', x: world.fc.x, y: world.fc.y, r: C.FORT_RADIUS, hp: game.fortHp(), maxHp: game.fortHp(), flash: 0 };
       this.troops = []; this.buildings = []; this.enemies = [];
-      this.projectiles = []; this.puddles = []; this.drops = [];
+      this.projectiles = []; this.puddles = []; this.drops = [];this.specialShots = [];
       this.fx = []; this.floats = [];
       this.banner = null; // { text, sub, t, color } annonce affichée à l'écran
       this.result = null;
       this.focusEnemy = null; // Ennemi actuellement ciblé par le joueur
+
+      
+      // =====================================
+      // ÉTAT DES CAPACITÉS
+      // =====================================
+
+      this.ability = {
+
+        // Temps de recharge restant
+        cooldown: 0,
+
+        // Durée restante de l'effet actif
+        active: 0
+
+      };
+
+      // Animation du canon central
+      this.fort.cannonAim = 0;
+      this.fort.cannonRecoil = 0;
 
       this.syncAll();
     }
@@ -216,6 +235,31 @@
 
     update(dt) {
       this.t += dt;
+
+
+      // =====================================
+      // MISE À JOUR DES CAPACITÉS
+      // =====================================
+
+      // Recharge
+      this.ability.cooldown = Math.max(
+        0,
+        this.ability.cooldown - dt
+      );
+
+      // Durée de l'effet actif
+      this.ability.active = Math.max(
+        0,
+        this.ability.active - dt
+      );
+
+      // Animation du recul du canon
+      this.fort.cannonRecoil = Math.max(
+        0,
+        this.fort.cannonRecoil - dt * 6
+      );
+
+
       if (this.banner) { this.banner.t -= dt; if (this.banner.t <= 0) this.banner = null; }
       if (this.fort.flash > 0) this.fort.flash -= dt;
       if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
@@ -225,7 +269,7 @@
         for (const e of this.enemies) if (!e.dead) Enemy.update(e, dt, this);
         for (const t of this.troops) if (!t.dead) Troop.update(t, dt, this);
         for (const b of this.buildings) Building.update(b, dt, this);
-        for (const p of this.projectiles) Projectile.update(p, dt, this);
+        for (const p of this.projectiles) Projectile.update(p, dt, this); this.updateSpecialShots(dt);
         for (const p of this.puddles) Puddle.update(p, dt, this);
         this.separate(this.enemies, dt); this.separate(this.troops, dt);
         this.updateDrops(dt);
@@ -632,10 +676,26 @@
       drop.claimed = null;
       drop.carriedBy = null;
 
-      // Calcul du gain
+
+      // calcul de gain et MULTIPLICATEUR DE RÉCOLTE
+
+      // Vérifie que le drop a été livré par un récolteur
+      // et que la capacité Extraction intensive est active.
+      const harvestBoost =
+        drop.deliveredByHarvester === true &&
+        this.game.selectedAbility === 'harvest' &&
+        this.ability.active > 0;
+
+      // Multiplicateur appliqué aux ressources
+      // 2 = ressources doublées (défini dans balance.js)
+      const multiplier = harvestBoost
+        ? B.abilities.harvest.lootMultiplier
+        : 1;
+
+      // Calcul du gain final
       const v = Math.max(
         1,
-        Math.round(drop.value * ratio)
+        Math.round(drop.value * ratio * multiplier)
       );
 
       // Ajout des ressources
@@ -663,6 +723,153 @@
       );
     }
 
+
+
+    // =====================================================
+    // PROJECTILES DES CAPACITÉS SPÉCIALES
+    // =====================================================
+
+    updateSpecialShots(dt) {
+
+      for (const shot of this.specialShots) {
+
+        if (shot.dead) continue;
+
+        // Avancement du projectile
+        shot.elapsed += dt;
+
+        const p = Math.min(
+          1,
+          shot.elapsed / shot.duration
+        );
+
+        // Déplacement horizontal
+        shot.x =
+          shot.startX +
+          (shot.targetX - shot.startX) * p;
+
+        // Déplacement vertical
+        shot.y =
+          shot.startY +
+          (shot.targetY - shot.startY) * p;
+
+        // Arrivée à destination
+        if (p >= 1) {
+
+          shot.dead = true;
+
+          // Appliquer les dégâts uniquement à l'impact
+          this.impactBombardment(shot);
+        }
+      }
+
+      // Supprimer les projectiles terminés
+      this.specialShots = this.specialShots.filter(
+        shot => !shot.dead
+      );
+    }
+
+
+    // =====================================================
+    // IMPACT DU BOMBARDEMENT
+    // =====================================================
+
+    impactBombardment(shot) {
+
+      const cfg = B.abilities.cannon;
+
+      // =====================================
+      // 1. DÉGÂTS DE ZONE
+      // =====================================
+
+      for (const enemy of this.enemies) {
+
+        if (enemy.dead) continue;
+
+        const distance = U.dist(
+          enemy.x,
+          enemy.y,
+          shot.targetX,
+          shot.targetY
+        );
+
+        // L'ennemi est touché s'il se trouve
+        // dans le rayon de l'explosion.
+        if (distance <= shot.radius + enemy.r * 0.5) {
+
+          // Dégâts maximum au centre
+          // Dégâts réduits vers le bord
+          const ratio = distance < 15 ? 1 : 0.65;
+
+          this.hurtEnemy(
+            enemy,
+            shot.damage * ratio
+          );
+        }
+      }
+
+      // =====================================
+      // 2. ONDES DE CHOC
+      // =====================================
+
+      for (let i = 0; i < cfg.impactRings; i++) {
+
+        this.fx.push({
+          t: 'ring',
+
+          x: shot.targetX,
+          y: shot.targetY,
+
+          life: 0.35 + i * 0.12,
+          max: 0.35 + i * 0.12,
+
+          size: shot.radius * (0.55 + i * 0.25),
+
+          color: i === 0
+            ? '#ffffff'
+            : i === 1
+              ? '#ffcf70'
+              : '#ff7b35'
+        });
+      }
+
+      // =====================================
+      // 3. FUMÉE ET PARTICULES
+      // =====================================
+
+      this.puff(
+        shot.targetX,
+        shot.targetY,
+        '#555555',
+        cfg.impactParticles
+      );
+
+      this.puff(
+        shot.targetX,
+        shot.targetY,
+        '#e6a34a',
+        12
+      );
+
+      // Étincelles
+      for (let i = 0; i < 4; i++) {
+        this.spark(
+          shot.targetX,
+          shot.targetY,
+          '#ffd36a'
+        );
+      }
+
+      // =====================================
+      // 4. TREMBLEMENT
+      // =====================================
+
+      this.shake = Math.max(
+        this.shake,
+        cfg.impactShake
+      );
+    }
+
     /* ================================== Effets ==================================== */
     puff(x, y, color, n) {
       for (let i = 0; i < n; i++) {
@@ -683,6 +890,169 @@
       for (const f of this.floats) { f.life -= dt; f.y -= 18 * dt; }
       this.floats = this.floats.filter((f) => f.life > 0);
     }
+
+
+
+
+    // =====================================================
+    // ACTIVATION DES CAPACITÉS SPÉCIALES
+    // =====================================================
+
+    useAbility(x, y) {
+
+      if (this.phase !== 'wave') {
+        return { ok: false, msg: 'Lance une vague pour utiliser cette capacité' };
+      }
+
+      // Capacité actuellement équipée
+      const type = this.game.selectedAbility;
+
+      const ability = B.abilities[type];
+
+      if (!ability) {
+        return { ok: false, msg: 'Capacité inconnue' };
+      }
+
+      // Vérification du temps de recharge
+      if (this.ability.cooldown > 0) {
+        return { ok: false, msg: 'Capacité en recharge' };
+      }
+
+      // Niveau actuel
+      const level = this.game.abilityLevels[type] || 1;
+
+      // =====================================
+      // BOMBARDEMENT
+      // =====================================
+
+      if (type === 'cannon') {
+        // Vérifier que la cible est valide
+        if (!Number.isFinite(x) || !Number.isFinite(y)) {
+          return {
+            ok: false,
+            msg: 'Choisis une zone à bombarder'
+          };
+        }
+
+        const cfg = B.abilities.cannon;
+
+        // Dégâts selon le niveau de la capacité
+        const damage = B.abilityStat(
+          'cannon',
+          level,
+          'damage'
+        );
+
+        // Direction entre la forteresse et la cible
+        const dx = x - this.fort.x;
+        const dy = y - this.fort.y;
+
+        const angle = Math.atan2(dy, dx);
+
+        // Orientation du canon central
+        this.fort.cannonAim = angle + Math.PI / 2;
+
+        // Animation de recul
+        this.fort.cannonRecoil = 1;
+
+        // Position de départ : bouche du canon
+        const startX =
+          this.fort.x + Math.cos(angle) * cfg.muzzleDistance;
+
+        const startY =
+          this.fort.y + Math.sin(angle) * cfg.muzzleDistance;
+
+        // Distance réelle à parcourir
+        const distance = Math.hypot(
+          x - startX,
+          y - startY
+        );
+
+        // Durée de vol calculée selon la distance
+        const duration = Math.max(
+          0.2,
+          distance / cfg.projectileSpeed
+        );
+
+        // Créer le projectile sans appliquer de dégâts
+        this.specialShots.push({
+          kind: 'bombardment',
+
+          startX,
+          startY,
+
+          x: startX,
+          y: startY,
+
+          targetX: x,
+          targetY: y,
+
+          damage,
+          radius: cfg.radius,
+
+          elapsed: 0,
+          duration,
+
+          projectileRadius: cfg.projectileRadius,
+          flightHeight: cfg.flightHeight,
+
+          dead: false
+        });
+
+        // Effet au départ du canon
+        this.puff(startX, startY, '#777777', 8);
+
+        this.spark(
+          startX,
+          startY,
+          '#ffcf70'
+        );
+
+        // Petit tremblement au départ
+        this.shake = Math.max(this.shake, 0.2);
+      }
+
+      // =====================================
+      // SURCHAUFFE
+      // =====================================
+
+      else if (type === 'overdrive') {
+
+        this.ability.active = B.abilityStat(
+          type,
+          level,
+          'duration'
+        );
+
+        this.puff(
+          this.fort.x,
+          this.fort.y,
+          '#ffffff',
+          15
+        );
+
+      }
+
+      // =====================================
+      // EXTRACTION INTENSIVE
+      // =====================================
+
+      else if (type === 'harvest') {
+
+        this.ability.active = B.abilityStat(
+          type,
+          level,
+          'duration'
+        );
+
+      }
+
+      // Démarrer le temps de recharge
+      this.ability.cooldown = ability.cooldown;
+
+      return { ok: true };
+    }
+
   }
 
   WF.Battle = Battle;

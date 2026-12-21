@@ -162,8 +162,18 @@
   // Fumée blanche d'UNE cheminée. Tout est exprimé dans le repère de la
   // cheminée (origine = bouche, y vers l'arrière), donc elle suit sa position,
   // son miroir et son inclinaison.
-  function drawSmoke(ctx, c, t) {
-    const n = c.smoke == null ? 16 : c.smoke;
+  function drawSmoke(ctx, c, t, multiplier = 1) {
+
+    // Nombre normal de particules
+    const baseSmoke = c.smoke == null ? 16 : c.smoke;
+
+    // Nombre de particules après multiplication
+    const n = Math.max(
+      1,
+      Math.round(baseSmoke * multiplier)
+    );
+
+
     ctx.save();
     ctx.translate(c.x, c.y); ctx.scale(c.mirror, 1); ctx.rotate(c.rot);
     for (let i = 0; i < n; i++) {
@@ -178,7 +188,7 @@
   }
 
   // Bouche de cheminée + fumée
-  function drawChimney(ctx, c, t) {
+  function drawChimney(ctx, c, t, smokeMultiplier = 1) {
     const s = c.s;
     ctx.save();
     ctx.translate(c.x, c.y); ctx.scale(c.mirror, 1); ctx.rotate(c.rot);
@@ -195,7 +205,7 @@
     ctx.strokeStyle = '#6b5846'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(0, 0, 4.5 * s, Math.PI, Math.PI * 1.8); ctx.stroke();
     ctx.restore();
-    drawSmoke(ctx, c, t);
+    drawSmoke(ctx, c, t, smokeMultiplier);
   }
 
   function draw(ctx, x, y, o) {
@@ -209,9 +219,43 @@
     ctx.save();
     ctx.translate(x, y);
 
+    // Intensité de la fumée
+    // 1 = quantité normale
+    const smokeMultiplier = o.smokeMultiplier || 3;
 
-    // ombre portée
-    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(4, 12, 84, 66, 0, 0, 6.3); ctx.fill();
+    // =====================================
+    // DESSIN DES PATTES EN ARRIÈRE-PLAN
+    // =====================================
+
+    if (o.layer === 'legs') {
+
+      // Ombre de la forteresse
+      ctx.fillStyle = 'rgba(0,0,0,.25)';
+      ctx.beginPath();
+      ctx.ellipse(4, 12, 84, 66, 0, 0, 6.3);
+      ctx.fill();
+
+      // Dessin des quatre pattes
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(
+        ([sx, sy], i) =>
+          drawLeg(ctx, sx, sy, i, {
+            t,
+            walk,
+            lift: o.lift
+          })
+      );
+
+      ctx.restore();
+      return;
+    }
+
+    // Ombre pour le dessin normal de la forteresse
+    if (o.layer !== 'body') {
+      ctx.fillStyle = 'rgba(0,0,0,.25)';
+      ctx.beginPath();
+      ctx.ellipse(4, 12, 84, 66, 0, 0, 6.3);
+      ctx.fill();
+    }
 
   // =====================================================
   // FOREUSE STEAMPUNK - VUE DU DESSUS
@@ -579,8 +623,19 @@
     } // Fin du bloc if (planted > 0.5)
 
 
-    // pattes
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy], i) => drawLeg(ctx, sx, sy, i, { t, walk, lift: o.lift }));
+    // PATTES : DESSIN NORMAL UNIQUEMENT
+
+    // Ne pas redessiner les pattes lorsque seul le corps est demandé.
+    if (o.layer !== 'body') {
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(
+        ([sx, sy], i) =>
+          drawLeg(ctx, sx, sy, i, {
+            t,
+            walk,
+            lift: o.lift
+          })
+      );
+    }
 
     // le corps tangue légèrement quand la forteresse marche
     ctx.translate(0, Math.sin(t * 10) * 2 * walk);
@@ -811,7 +866,9 @@
     ctx.restore();
 
     // 4. Cheminée + fumée blanche de cette cheminée
-    if (chim) drawChimney(ctx, chim, t);
+    if (chim) {
+      drawChimney(ctx, chim, t, smokeMultiplier);
+    }
   }
 
   ctx.restore();
@@ -852,13 +909,32 @@
   // ========== CHEMINÉES D'ANGLE (niveau 4+) ==========
   // Dessinées au-dessus des tourelles, sous l'engrenage central.
   for (const ch of outerChimneys) drawPipe(ctx, ch);
-  for (const ch of outerChimneys) drawChimney(ctx, ch, t);
+  for (const ch of outerChimneys) {
+    drawChimney(ctx, ch, t, smokeMultiplier);
+  }
 
   // ========== CANON CENTRAL (niveau 5) ==========
   // Pointe vers le haut par défaut ; o.aim (radians) le fait tourner.
   if (lvl >= 5) {
     ctx.save();
-    ctx.rotate(o.aim || 0);
+
+    // BALANCEMENT OCCASIONNEL
+
+    // Variation douce entre 0 et 1
+    const idle = Math.pow(
+      Math.max(0, Math.sin(t * 0.42)), //Fréquence des périodes de mouvement.
+      3
+    );
+
+    // Oscillation horizontale
+    const sway = Math.sin(t * 1.7) * 0.10 * idle; //Vitesse d'oscillation. + Amplitude maximale du balancement, en radians.
+    
+    ctx.rotate((o.aim || 0) + sway); // Orientation principale + mouvement
+
+    // RECUL DU CANON
+    const recoil = o.recoil || 0;
+    ctx.translate(0, recoil * 12); // Recul vers l'arrière du canon
+
     // fût
     ctx.fillStyle = '#3d4249';
     ctx.fillRect(-9.9, -77.1, 19.8, 48.4);

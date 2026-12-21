@@ -6,6 +6,7 @@
   'use strict';
   const B = WF.Balance, L = WF.Levels, U = WF.Utils;
   const $ = (id) => document.getElementById(id);
+  const costHtmlAbility = (cost, g) => `<span class="cost${g.canAfford(cost) ? '' : ' bad'}">${cost.crystal || 0} 💎</span>`;
 
   const Screens = {
     init(app) {
@@ -21,7 +22,14 @@
         <div class="map-head" style="position:absolute;top:0;left:0;right:0;z-index:3;padding:10px 12px 22px;background:linear-gradient(rgba(28,18,11,.88),rgba(28,18,11,0))">
           <button class="btn alt icon" data-act="title" aria-label="Retour">⬅</button><h2>Carte</h2>
           <div class="hud-res"><span class="res"><i class="ico ico-scrap"></i><b id="map-scrap">0</b></span><span class="res"><i class="ico ico-crystal"></i><b id="map-crystal">0</b></span></div>
-        </div>`;
+        </div>
+        <!-- Barre de navigation de la carte, au-dessus du canvas -->
+        <nav class="map-actions" aria-label="Gestion de la base">
+          <button class="btn alt" data-act="maptroops">Troupes</button>
+          <button class="btn alt" data-act="abilities">Capacités</button>
+          <button class="btn alt" data-act="maphelp"> ? </button>
+          <button class="btn alt" data-act="mapshop"><i class="ico ico-crystal"></i></button>
+        </nav>`;
       this.mapHost = $('map-view'); this.mapView = null;
       // un tap en dehors de la boîte ferme la fenêtre d'un niveau
       this.modal.addEventListener('click', (e) => {
@@ -47,6 +55,29 @@
         case 'retry': this.hideModal(); app.startLevel(app.levelNo); break;
         case 'tomap': this.hideModal(); app.quitToMap(); break;
         case 'closelevel': this.closeLevel(); break;
+        // Menu de la carte, sans créer de nouveaux écouteurs.
+        case 'abilities': this.showAbilities(); break;
+        case 'maptroops': this.showMapTroops(); break;
+        case 'maphelp': this.toast('Aide : bientôt disponible.'); break;
+        case 'mapshop': this.toast('Boutique : bientôt disponible.'); break;
+        case 'ability-equip': {
+          const res = app.game.selectAbility(d.type);
+          if (!res.ok) this.toast(res.msg);
+          else { app.save(); this.showAbilities(); }
+          break;
+        }
+        case 'ability-upgrade': {
+          const res = app.game.upgradeAbility(d.type);
+          if (!res.ok) this.toast(res.msg);
+          else { app.save(); this.refreshMapResources(); this.showAbilities(); }
+          break;
+        }
+        case 'maptroop-up': {
+          const res = app.game.upgradeTroop(d.type);
+          if (!res.ok) this.toast(res.msg);
+          else { app.save(); this.refreshMapResources(); this.showMapTroops(); }
+          break;
+        }
       }
     },
 
@@ -86,6 +117,51 @@
       this.mapView.show({ unlocked: Math.min(g.unlocked, L.LEVEL_COUNT), completed: g.completed, th: g.th });
     },
 
+    // Met à jour les ressources de la carte après une amélioration.
+    refreshMapResources() {
+      const g = this.app.game;
+      $('map-scrap').textContent = U.fmt(g.stock.scrap);
+      $('map-crystal').textContent = U.fmt(g.stock.crystal);
+    },
+
+    // Utilise la modale existante, sans s'opposer au clic d'ouverture des niveaux.
+    openMapMenu(html) {
+      $('modal-box').innerHTML = html;
+      this._levelShownAt = performance.now();
+      this.modal.classList.remove('hidden');
+    },
+
+    showAbilities() {
+      const g = this.app.game;
+      let html = '<h2>Capacités spéciales</h2><p class="note">Une seule capacité équipée à la fois.</p>';
+      for (const type of (B.abilityOrder || [])) {
+        const a = B.abilities[type], lvl = g.abilityLevels[type] || 1;
+        const equipped = g.selectedAbility === type;
+        const max = B.ABILITY_MAX_LEVEL;
+        const cost = lvl < max ? B.abilityUpgradeCost(type, lvl) : null;
+        html += `<div class="card"><h4>${a.icon || '⚙'} ${a.name} <span class="tag">Nv. ${lvl}/${max}</span></h4>
+          <p>${a.desc}</p><p class="note">Recharge : ${a.cooldown}s${a.duration ? ` · Durée : ${B.abilityStat(type, lvl, 'duration')}s` : ''}${a.damage !== undefined ? ` · Dégâts : ${B.abilityStat(type, lvl, 'damage')}` : ''}</p>
+          <div class="grid2"><button class="btn alt" data-act="ability-equip" data-type="${type}">${equipped ? '✓ Équipée' : 'Équiper'}</button>
+          ${cost ? `<button class="btn" data-act="ability-upgrade" data-type="${type}">Améliorer ${costHtmlAbility(cost, g)}</button>` : '<span class="tag">Niveau max</span>'}</div></div>`;
+      }
+      html += '<button class="btn alt block" data-act="closelevel">Fermer</button>';
+      this.openMapMenu(html);
+    },
+
+    // Même présentation des coûts que les autres panneaux.
+    showMapTroops() {
+      const g = this.app.game;
+      let html = '<h2>Améliorer les troupes</h2>';
+      for (const type of B.troopOrder) {
+        const lvl = g.troopLevels[type], max = g.maxUnitLevel();
+        const cost = lvl < max ? B.troopUpgradeCost(type, lvl) : null;
+        html += `<div class="card"><h4>${B.troops[type].name} <span class="tag">Nv. ${lvl}/${max}</span></h4>
+          ${cost ? `<button class="btn block" data-act="maptroop-up" data-type="${type}">Améliorer ${costHtmlAbility(cost, g)}</button>` : '<p class="note">Niveau maximum</p>'}</div>`;
+      }
+      html += '<button class="btn alt block" data-act="closelevel">Fermer</button>';
+      this.openMapMenu(html);
+    },
+
     /** Fenêtre d'un niveau (tap sur la carte) : numéro, nom, région, niveau des monstres. */
     showLevel(n) {
       const g = this.app.game, r = L.regionOf(n), first = L.monsterLevel(n, 1), last = L.monsterLevel(n, 3);
@@ -122,6 +198,19 @@
       else if (b.phase === 'wave') label = `Vitesse ×${app.speed}`;
       else { label = '—'; disabled = true; }
       set('go', h.go, label); h.go.disabled = disabled;
+      // Capacité : affiche le nom, le ciblage et la recharge en temps réel.
+      const abBtn = $('btn-ability');
+      const type = g.selectedAbility;
+      const ab = B.abilities?.[type];
+      if (abBtn) {
+        const cool = Math.max(0, b.ability?.cooldown || 0);
+        abBtn.disabled = !ab || b.phase !== 'wave' || cool > 0;
+        abBtn.textContent = !ab ? 'Capacité' : app.aimingAbility
+          ? '🎯' : cool > 0
+            ? `${ab.icon || '⚙'} ${Math.ceil(cool)}s` : `${ab.icon || '⚙'}`;
+        abBtn.setAttribute('aria-label', ab ? `${ab.name}, ${cool > 0 ? 'en recharge' : 'prête'}` : 'Aucune capacité');
+      }
+
       const auto = g.settings.autoCollect
       // if (c.auto !== auto) { c.auto = auto; h.auto.classList.toggle('on', auto); h.auto.textContent = 'Récolte ' + (auto ? 'auto' : 'manuelle'); }
     },

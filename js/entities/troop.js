@@ -201,6 +201,7 @@
               cargo.x = homeX;
               cargo.y = homeY;
 
+              cargo.deliveredByHarvester = true;
               b.collectDrop(cargo, 1);
 
               t.cargo = null;

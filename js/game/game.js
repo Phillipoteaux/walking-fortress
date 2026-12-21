@@ -13,6 +13,52 @@
   const fail = (msg) => ({ ok: false, msg });
 
   class GameState {
+
+    // =====================================================
+    // GESTION DES CAPACITÉS
+    // =====================================================
+
+    // Sélectionner une capacité
+    selectAbility(type) {
+
+      if (!B.abilities[type]) {
+        return fail('Capacité inconnue');
+      }
+
+      this.selectedAbility = type;
+
+      return ok();
+    }
+
+
+    // Améliorer une capacité
+    upgradeAbility(type) {
+
+      const ability = B.abilities[type];
+
+      if (!ability) {
+        return fail('Capacité inconnue');
+      }
+
+      const level = this.abilityLevels[type] || 1;
+
+      if (level >= B.ABILITY_MAX_LEVEL) {
+        return fail('Capacité au niveau maximum');
+      }
+
+      const cost = B.abilityUpgradeCost(type, level);
+
+      if (!this.canAfford(cost)) {
+        return fail('Pas assez de cristaux');
+      }
+
+      this.spend(cost);
+
+      this.abilityLevels[type] = level + 1;
+
+      return ok();
+    }
+
     constructor(data) {
       this.stock = { scrap: B.START.scrap, crystal: B.START.crystal };
       this.th = 1;                                              // niveau de l'hôtel de ville (1..3)
@@ -25,13 +71,43 @@
       this.completed = {};                                      // niveaux terminés
       this.settings = { autoCollect: true };
 
+
+
+      // =====================================
+      // CAPACITÉS SPÉCIALES
+      // =====================================
+
+      // Une seule capacité sélectionnée
+      this.selectedAbility = 'cannon';
+
+      // Niveau de chaque capacité
+      this.abilityLevels = {
+        cannon: 1,
+        overdrive: 1,
+        harvest: 1
+      };
+
+      
+
+
       if (data) Object.assign(this, JSON.parse(JSON.stringify(data)));
       else this.slots[0] = { id: this.nextId++, type: 'canon', level: 1, spent: 0 }; // canon offert
+
+      this.abilityLevels = {
+        cannon: 1,
+        overdrive: 1,
+        harvest: 1,
+        ...this.abilityLevels
+      };
+
+      if (!B.abilities[this.selectedAbility]) {
+        this.selectedAbility = 'cannon';
+      }
     }
 
     toJSON() {
-      const { stock, th, troopCounts, troopLevels, slots, nextId, unlocked, completed, settings } = this;
-      return { stock, th, troopCounts, troopLevels, slots, nextId, unlocked, completed, settings };
+      const { stock, th, troopCounts, troopLevels, slots, nextId, unlocked, completed, settings, selectedAbility, abilityLevels } = this;
+      return { stock, th, troopCounts, troopLevels, slots, nextId, unlocked, completed, settings, selectedAbility, abilityLevels };
     }
 
     /* ----------------------------- Valeurs dérivées ----------------------------- */

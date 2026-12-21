@@ -5,12 +5,9 @@
 
 \- gérer difficulté (en cours) : 
     - reduire pv des monstres basique mais augmenter leur nombre
-    - enlever les monstres à distance du premier niveau et pouvoir gérer le taux d'apparitions de chaque monnstres selon les régions
     - augmenter pv batiment
 
-\- Revoir z-index dee la forteresse posée
-
-\- add action au canon du th5 en mode capacité spéciale
+\- faire visuel pour bouton et capacités
 
 \- optimisation performance
 
@@ -102,6 +99,15 @@ Max lv bat : 30
 
 
 
-
+Fichier	Responsabilité
+balance.js	Paramètres, coûts, multiplicateurs et niveaux
+game.js	Capacité équipée, améliorations et sauvegarde
+battle.js	Activation, durée, recharge et effets
+building.js	Application du bonus de cadence
+troop.js	Identification des ressources livrées
+fortress-draw.js	Animations du canon et de la fumée
+renderer.js	Transmission des effets visuels
+screens.js	Menu des capacités sur la Carte
+main.js	Bouton d'activation et ciblage du bombardement
 
 
