@@ -199,6 +199,137 @@
   }
 
   /* ================================ Bâtiments ================================ */
+  // Visuels dessinés d'après les SVG par palier (1-6, 7-12, 13-18, 19-24, 25-30).
+  // Même principe que les troupes : le palier se déduit du niveau du bâtiment.
+  //
+  // ÉCHELLE : sur tous les SVG de bâtiments, 88 px SVG = 40 unités de jeu. On dessine donc
+  // directement en coordonnées SVG, après `svgSpace()` qui met à l'échelle et place le
+  // point d'ancrage du SVG (centre du bâtiment) sur l'origine. Les épaisseurs de trait
+  // (4.4, 3.3, 2.2...) sont celles du SVG.
+  //
+  // POUR MODIFIER UN VISUEL : change les couleurs / positions dans les tableaux
+  // *_TIERS ci-dessous (une entrée par palier, dans l'ordre 1-6 -> 25-30).
+  // POUR AJOUTER UN BÂTIMENT : ajoute un tableau de paliers + une fonction draw<Nom>,
+  // puis une branche dans drawBuilding().
+  const BUILDING_SCALE = 40 / 88;
+  /** Ratio PV / PV max en dessous duquel le rempart s'affiche abîmé (fissuré). */
+  const DAMAGED_RATIO = 0.6;
+  /** Palier visuel (0..4) d'après le niveau du bâtiment. */
+  const buildingTier = (b) => Math.min(4, Math.max(0, Math.floor(((b.level || 1) - 1) / 6)));
+  /** Passe en coordonnées SVG : (ax, ay) = point du SVG qui tombe sur l'origine. */
+  const svgSpace = (ctx, ax, ay) => { ctx.scale(BUILDING_SCALE, BUILDING_SCALE); ctx.translate(-ax, -ay); };
+  /** Capsule (rectangle à bouts ronds) : x, y = coin haut-gauche, en unités SVG. */
+  const capsule = (ctx, x, y, w, h) => {
+    const r = h / 2;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+    ctx.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2);
+    ctx.lineTo(x + r, y + h);
+    ctx.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5);
+    ctx.closePath();
+  };
+  /** Disque rempli + contour optionnel (unités SVG). */
+  const disc = (ctx, x, y, r, fill, stroke, lw) => { circle(ctx, x, y, r, fill, stroke, lw); };
+
+  /* --------------------------------- Rempart --------------------------------- */
+  // wall/edge = couleur du mur / du contour, merlon = créneaux, roundBottom = angles du bas
+  // arrondis, bars = abscisses (SVG) des barres dorées verticales, barColor = leur couleur.
+  const REMPART_TIERS = [
+    /* 1-6   */ { wall: '#8A7050', edge: '#49301A', merlon: '#6B4A1A', roundBottom: false, bars: [] },
+    /* 7-12  */ { wall: '#8F8E92', edge: '#3D3D42', merlon: '#A9A8AD', roundBottom: false, bars: [] },
+    /* 13-18 */ { wall: '#8F8E92', edge: '#3D3D42', merlon: '#A9A8AD', roundBottom: true, bars: [64.45], barColor: '#C9823E' },
+    /* 19-24 */ { wall: '#8F8E92', edge: '#3D3D42', merlon: '#A9A8AD', roundBottom: true, bars: [64.45, 42.45], barColor: '#F0C060' },
+    /* 25-30 */ { wall: '#D9D4C6', edge: '#3D3D42', merlon: '#D9D4C6', roundBottom: true, bars: [64.45, 42.45, 20.45], barColor: '#F0C060' },
+  ];
+  const REMPART_MERLONS_X = [6.6, 28.6, 50.6, 72.6]; // x des 4 créneaux (13.2 x 11)
+
+  function wallPath(ctx, roundBottom) { // silhouette du mur (unités SVG)
+    ctx.beginPath(); ctx.moveTo(8.8, 8.8); ctx.lineTo(83.6, 8.8);
+    ctx.bezierCurveTo(87.252, 8.8, 90.2, 11.748, 90.2, 15.4); ctx.lineTo(90.2, 37.4);
+    if (roundBottom) ctx.bezierCurveTo(90.2, 41.052, 87.252, 44, 83.6, 44); else ctx.bezierCurveTo(90.2, 44, 90.2, 44, 83.6, 44);
+    ctx.lineTo(8.8, 44);
+    if (roundBottom) ctx.bezierCurveTo(5.148, 44, 2.2, 41.052, 2.2, 37.4); else ctx.bezierCurveTo(2.2, 44, 2.2, 44, 2.2, 37.4);
+    ctx.lineTo(2.2, 15.4); ctx.bezierCurveTo(2.2, 11.748, 5.148, 8.8, 8.8, 8.8); ctx.closePath();
+  }
+
+  /** Mur orienté vers l'extérieur de la forteresse ; fissuré quand il est abîmé. */
+  function drawRempart(ctx, b, fc) {
+    const P = REMPART_TIERS[buildingTier(b)];
+    ctx.rotate(Math.atan2(b.y - fc.y, b.x - fc.x) + Math.PI / 2);
+    svgSpace(ctx, 46.2, 26.4);
+    wallPath(ctx, P.roundBottom); ctx.fillStyle = P.wall; ctx.fill();                       // mur
+    ctx.fillStyle = P.barColor || '#F0C060';
+    for (const x of P.bars) ctx.fillRect(x, 7.18, 7, 39);                                   // barres dorées
+    if (b.hp < b.maxHp * DAMAGED_RATIO) {                                                   // fissure
+      polyline(ctx, [[41.73, 46.35], [41.86, 32.09], [53.17, 23.83], [54.68, 12.8]], 'rgba(0,0,0,.5)', 2.2);
+    }
+    wallPath(ctx, false); ctx.strokeStyle = P.edge; ctx.lineWidth = 4.4; ctx.stroke();      // contour
+    for (const x of REMPART_MERLONS_X) {                                                    // créneaux
+      ctx.fillStyle = P.merlon; ctx.fillRect(x, 2.2, 13.2, 11);
+      ctx.strokeStyle = P.edge; ctx.lineWidth = 4.4; ctx.strokeRect(x, 2.2, 13.2, 11);
+    }
+    polyline(ctx, [[2.2, 26.4], [90.2, 26.4]], 'rgba(0,0,0,.25)', 2.2);                     // joint
+  }
+
+  /* ----------------------------------- Canon ----------------------------------- */
+  // base/baseEdge = plateau rond, hub = disque central, barrel = silhouette du tube
+  // (flat = début du fût plat, tip = pointe arrière, end = bouche), bars = bagues dorées
+  // [{ x, color }] (abscisse SVG, couleur). Le tube pointe vers +x puis tourne avec b.aim.
+  const BARREL_SHORT = { flat: 25.6255, tip: 21.6875, end: 72.6875 };   // palier 1-6
+  const BARREL_LONG = { flat: 11.79, tip: 6.69374, end: 72.6937 };      // paliers 7-30
+  const CANON_TIERS = [
+    /* 1-6   */ { base: '#B8864A', baseEdge: '#4A3318', hub: '#6B4A1A', barrel: BARREL_SHORT, bars: [{ x: 55, color: '#B87333' }] },
+    /* 7-12  */ { base: '#B8864A', baseEdge: '#4A3318', hub: '#6B4A1A', barrel: BARREL_LONG, bars: [{ x: 55, color: '#E0B060' }] },
+    /* 13-18 */ { base: '#F0C080', baseEdge: '#B87333', hub: '#6B4A1A', barrel: BARREL_LONG, bars: [{ x: 55, color: '#E0B060' }] },
+    /* 19-24 */ { base: '#F0C060', baseEdge: '#C9973F', hub: '#6B4A1A', barrel: BARREL_LONG, bars: [{ x: 55, color: '#F0C060' }] },
+    /* 25-30 */ { base: '#F0C060', baseEdge: '#C9973F', hub: '#C9973F', barrel: BARREL_LONG, bars: [{ x: 57, color: '#F0C060' }, { x: 45, color: '#F0C060' }] },
+  ];
+
+  /** Canon : plateau + hub fixes, tube orienté vers la cible qui recule au tir. */
+  function drawCanon(ctx, b, kick) {
+    const P = CANON_TIERS[buildingTier(b)], br = P.barrel;
+    svgSpace(ctx, 33, 33);
+    disc(ctx, 33, 33, 30.8, P.base, P.baseEdge, 4.4);                                       // plateau
+    disc(ctx, 33.15, 32.5, 18.5, P.hub, '#2B1D14', 2.64);                                   // hub
+    ctx.translate(33, 33); ctx.rotate(b.aim); ctx.translate(-33 - kick * 0.3 / BUILDING_SCALE, -33); // recul (en unités de jeu)
+    ctx.beginPath(); ctx.moveTo(br.flat, 23); ctx.lineTo(br.end, 23); ctx.lineTo(br.end, 43);
+    ctx.lineTo(br.flat, 43); ctx.lineTo(br.tip, 33); ctx.closePath();                       // tube
+    ctx.fillStyle = '#3D4249'; ctx.fill(); ctx.strokeStyle = '#1B1E22'; ctx.lineWidth = 3.3; ctx.lineJoin = 'miter'; ctx.stroke();
+    for (const bar of P.bars) { ctx.fillStyle = bar.color; ctx.fillRect(bar.x, 20.9, 6.6, 24.2); } // bagues
+  }
+
+  /* -------------------------------- Lance-huile -------------------------------- */
+  // base/baseEdge = plateau, ring/ringEdge = cuve (r = rayon, cx = centre x SVG),
+  // nozzles = buses [{ y, x0, x1 }] (capsules de 11 de haut), nozzleFill/nozzleEdge = leurs
+  // couleurs, tip = couleur du bout (braise), tips = positions [x, y] SVG de ces bouts.
+  const HUILE_TIERS = [
+    /* 1-6   */ { base: '#8A5A2B', baseEdge: '#3A2310', ring: { cx: 33, r: 22, edge: '#B87333' },
+      nozzles: [{ x: 37.9, y: 28, w: 35 }], nozzleFill: '#6B4A1A', nozzleEdge: '#2B1D14', tip: '#FF9A2A', tips: [[72.6, 33]] },
+    /* 7-12  */ { base: '#F0C080', baseEdge: '#3A2310', ring: { cx: 33, r: 22, edge: '#B87333' },
+      nozzles: [{ x: 37.9, y: 28, w: 36 }], nozzleFill: '#F0C080', nozzleEdge: '#B87333', tip: '#FF9A2A', tips: [[72.6, 33]] },
+    /* 13-18 */ { base: '#8A5A2B', baseEdge: '#3A2310', ring: { cx: 32.9, r: 26, edge: '#F0C080' },
+      nozzles: [{ x: 37.9, y: 27, w: 36 }], nozzleFill: '#F0C080', nozzleEdge: '#B87333', tip: '#FF9A2A', tips: [[72.6, 33]] },
+    /* 19-24 */ { base: '#8A5A2B', baseEdge: '#3A2310', ring: { cx: 32.9, r: 26, edge: '#E0B060' },
+      nozzles: [{ x: 37.9, y: 28, w: 36 }], nozzleFill: '#F0C060', nozzleEdge: '#C9973F', tip: '#FF9A2A', tips: [[72.6, 33]] },
+    /* 25-30 */ { base: '#8A5A2B', baseEdge: '#3A2310', ring: { cx: 32.9, r: 26, edge: '#E0B060' },
+      nozzles: [{ x: 38.65, y: 18, w: 36 }, { x: 38.65, y: 37, w: 36 }], nozzleFill: '#F0C060', nozzleEdge: '#C9973F', tip: '#2AF8FF', tips: [[74.1, 23.5], [73.85, 42.5]] },
+  ];
+
+  /** Lance-huile : cuve fixe, bec(s) orienté(s) vers la cible, braise qui vacille au bout. */
+  function drawHuile(ctx, b) {
+    const P = HUILE_TIERS[buildingTier(b)];
+    svgSpace(ctx, 33, 33);
+    disc(ctx, 33, 33, 30.8, P.base, P.baseEdge, 4.4);                                       // plateau
+    disc(ctx, P.ring.cx, 33, P.ring.r, '#241810', P.ring.edge, 4.4);                        // cuve
+    disc(ctx, 26.4, 26.4, 6.6, 'rgba(255,255,255,.25)');                                    // reflet
+    ctx.translate(33, 33); ctx.rotate(b.aim); ctx.translate(-33, -33);
+    for (const n of P.nozzles) {                                                            // becs
+      capsule(ctx, n.x, n.y, n.w, 11); ctx.fillStyle = P.nozzleFill; ctx.fill();
+      ctx.strokeStyle = P.nozzleEdge; ctx.lineWidth = 2.2; ctx.stroke();
+    }
+    for (const [x, y] of P.tips) disc(ctx, x, y, 5.5 * (0.8 + Math.random() * 0.4), P.tip); // braise
+  }
+
   function drawBuilding(ctx, b, fc) {
     ctx.save(); ctx.translate(b.x, b.y);
     if (b.disabled) { // ruines fumantes
@@ -207,33 +338,14 @@
       ctx.restore(); return;
     }
     const kick = b.recoil > 0 ? b.recoil * 20 : 0;
+    ctx.save();
     if (b.type === 'canon') {
-      circle(ctx, 0, 0, 14, '#b8864a', '#4a3318', 2);
-      ctx.rotate(b.aim);
-      ctx.fillStyle = '#3d4249'; ctx.strokeStyle = '#1b1e22'; ctx.lineWidth = 1.5;
-      ctx.fillRect(-4 - kick * 0.3, -4.5, 22 - kick * 0.3, 9); ctx.strokeRect(-4 - kick * 0.3, -4.5, 22 - kick * 0.3, 9);
-      ctx.fillStyle = '#e0b060'; ctx.fillRect(10 - kick * 0.3, -5.5, 3, 11);
-      ctx.rotate(-b.aim);
-      circle(ctx, 0, 0, 5, '#6b4a1a', '#2b1d14', 1.2);
-      if (b.recoil > 0.12) circle(ctx, Math.cos(b.aim) * 24, Math.sin(b.aim) * 24, 6, 'rgba(255,200,80,.8)');
-    } else if (b.type === 'huile') {
-      circle(ctx, 0, 0, 14, '#8a5a2b', '#3a2310', 2);
-      circle(ctx, 0, 0, 10, '#241810');
-      circle(ctx, -3, -3, 3, 'rgba(255,255,255,.25)');
-      ctx.strokeStyle = '#e0b060'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.stroke();
-      ctx.rotate(b.aim); ctx.fillStyle = '#6b4a1a'; ctx.fillRect(2, -2.5, 15, 5); ctx.strokeStyle = '#2b1d14'; ctx.lineWidth = 1; ctx.strokeRect(2, -2.5, 15, 5);
-      ctx.rotate(-b.aim);
-      circle(ctx, Math.cos(b.aim) * 18, Math.sin(b.aim) * 18, 2 + Math.random(), '#ff9a2a');
-    } else { // rempart : mur orienté vers l'extérieur de la forteresse
-      const a = Math.atan2(b.y - fc.y, b.x - fc.x) + Math.PI / 2;
-      ctx.rotate(a);
-      ctx.fillStyle = '#8f8e92'; ctx.strokeStyle = '#3d3d42'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(-20, -8, 40, 16, 3); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#a9a8ad';
-      for (let i = 0; i < 4; i++) { ctx.fillRect(-18 + i * 10, -11, 6, 5); ctx.strokeRect(-18 + i * 10, -11, 6, 5); }
-      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.stroke();
-      if (b.hp < b.maxHp * 0.6) { ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.moveTo(-8, -8); ctx.lineTo(-4, 0); ctx.lineTo(-9, 8); ctx.stroke(); }
-    }
+      drawCanon(ctx, b, kick);
+      ctx.restore(); ctx.save();
+      if (b.recoil > 0.12) circle(ctx, Math.cos(b.aim) * 24, Math.sin(b.aim) * 24, 6, 'rgba(255,200,80,.8)'); // flamme de bouche
+    } else if (b.type === 'huile') drawHuile(ctx, b);
+    else drawRempart(ctx, b, fc);
+    ctx.restore();
     if (b.flash > 0) circle(ctx, 0, 0, 16, 'rgba(255,255,255,.4)');
     ctx.restore();
     // badge de niveau

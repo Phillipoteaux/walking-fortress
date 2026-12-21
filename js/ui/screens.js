@@ -13,6 +13,14 @@
       this.app = app;
       this.hud = { level: $('hud-level'), wave: $('hud-wave'), scrap: $('res-scrap'), crystal: $('res-crystal'), fill: $('hp-fill'), hp: $('hp-text'), go: $('btn-go'), auto: $('btn-auto') };
       this.cache = {};
+      // Style du bouton de capacité en jeu (icône SVG + temps de recharge).
+      // À déplacer dans style.css si tu préfères.
+      const st = document.createElement('style');
+      st.textContent = '#btn-ability{display:flex;align-items:center;justify-content:center}'
+        + '#btn-ability .ability-content{display:flex;align-items:center;justify-content:center;font-weight:700}'
+        + '#btn-ability .ability-icon{width:32px;height:32px;flex:none}'
+        + '#btn-ability[data-ability-state="cooldown"] .ability-content{font-size:15px}';
+      document.head.appendChild(st);
       this.title = $('screen-title'); this.map = $('screen-map'); this.modal = $('modal'); this.toastEl = $('toast'); this.travelEl = $('travel-label');
 
       this.title.addEventListener('click', (e) => this.onClick(e));
@@ -149,16 +157,14 @@
         const equipped = g.selectedAbility === type;
         const max = B.ABILITY_MAX_LEVEL;
         const cost = lvl < max ? B.abilityUpgradeCost(type, lvl) : null;
-        html += `<div class="card"><h4>${a.icon || '⚙'} ${a.name} <span class="tag">Nv. ${lvl}/${max}</span></h4>
+        html += `<div class="card"><h4 class="ability-title">${a.icon || '⚙'} ${a.name} <span class="tag">Nv. ${lvl}/${max}</span></h4>
           <p>${a.desc}</p><p class="note">Recharge : ${a.cooldown}s${a.duration ? ` · Durée : ${B.abilityStat(type, lvl, 'duration')}s` : ''}${a.damage !== undefined ? ` · Dégâts : ${B.abilityStat(type, lvl, 'damage')}` : ''}</p>
           
           ${unlocked
-            ? `<button class="btn "card${unlocked ? '' : ' ability-locked'}"" data-act="ability-equip" data-type="${type}">
-                ${equipped ? '✓ Équipée' : 'Équiper'}
-              </button>`
+            ? `<button class="btn${equipped ? ' primary' : ''}" data-act="ability-equip" data-type="${type}">${equipped ? '✓ Équipée' : 'Équiper'}</button>`
             : `<span class="tag">🔒 Hôtel de ville niv. ${ability.unlockTH}</span>`
           }
-          ${cost ? `<button class="btn" data-act="ability-upgrade" data-type="${type}">Améliorer ${costHtmlAbility(cost, g)}</button>` : '<span class="tag">Niveau max</span>'}</div></div>`;
+          ${cost ? `<button class="btn" data-act="ability-upgrade" data-type="${type}">Améliorer ${costHtmlAbility(cost, g)}</button>` : '<span class="tag">Niveau max</span>'}</div>`;
       }
       html += '<button class="btn alt block" data-act="closelevel">Fermer</button>';
       this.openMapMenu(html);
@@ -214,18 +220,7 @@
       else if (b.phase === 'wave') label = `Vitesse ×${app.speed}`;
       else { label = '—'; disabled = true; }
       set('go', h.go, label); h.go.disabled = disabled;
-      // Capacité : affiche le nom, le ciblage et la recharge en temps réel.
-      const abBtn = $('btn-ability');
-      const type = g.selectedAbility;
-      const ab = B.abilities?.[type];
-      if (abBtn) {
-        const cool = Math.max(0, b.ability?.cooldown || 0);
-        abBtn.disabled = !ab || b.phase !== 'wave' || cool > 0;
-        abBtn.textContent = !ab ? 'Capacité' : app.aimingAbility
-          ? '🎯' : cool > 0
-            ? `${ab.icon || '⚙'} ${Math.ceil(cool)}s` : `${ab.icon || '⚙'}`;
-        abBtn.setAttribute('aria-label', ab ? `${ab.name}, ${cool > 0 ? 'en recharge' : 'prête'}` : 'Aucune capacité');
-      }
+      // Le bouton de capacité (#btn-ability) est géré par App.updateAbilityButton() dans main.js.
 
       const auto = g.settings.autoCollect
       // if (c.auto !== auto) { c.auto = auto; h.auto.classList.toggle('on', auto); h.auto.textContent = 'Récolte ' + (auto ? 'auto' : 'manuelle'); }

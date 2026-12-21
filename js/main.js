@@ -295,13 +295,7 @@
 
     quitToMap() { this.aimingAbility = false; this.save(); this.battle = null; this.travel = null; WF.Screens.travelLabel(null); WF.Screens.showMap(); },
 
-    // =====================================
-    // AFFICHAGE DU BOUTON DE CAPACITÉ
-    // =====================================
-
-    // =====================================
-    // AFFICHAGE DU BOUTON DE CAPACITÉ
-    // =====================================
+    /* --------------------------- Gestion des capacités --------------------------- */
 
     updateAbilityButton() {
 
@@ -343,12 +337,18 @@
         btn.replaceChildren(content);
       }
 
-      // Modifier le texte sans recréer l'élément
-      const setContent = (text) => {
-        if (content.textContent !== text) {
-          content.textContent = text;
+      // Modifie le contenu du bouton. L'icône est un SVG (chaîne HTML) :
+      // on utilise donc innerHTML, et on mémorise la dernière valeur écrite
+      // pour ne toucher au DOM que si elle change (pas à chaque image).
+      const setContent = (html) => {
+        if (content._html !== html) {
+          content._html = html;
+          content.innerHTML = html;
         }
       };
+
+      // État de visée du bombardement (pour le style CSS : #btn-ability.aiming)
+      btn.classList.toggle('aiming', this.aimingAbility);
 
       // =====================================
       // 1. CAPACITÉ ACTIVE

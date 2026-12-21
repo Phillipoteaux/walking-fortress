@@ -17,6 +17,8 @@
 
 \- supprimer le bouton troupes de la carte
 
+\- Afficher une fumee de cheminée normale pendant le deplacement
+
 
 **Medium priority :**
 

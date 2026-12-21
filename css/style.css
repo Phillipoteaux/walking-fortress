@@ -57,7 +57,13 @@ button { font-family: inherit; color: inherit; }
 .ico-crystal { background: var(--crystal); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 
 /* ---------- Scène ---------- */
-#stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #1c120b; }
+#stage { 
+  position: relative; 
+  flex: 1; 
+  min-height: 0; 
+  overflow: hidden; 
+  background: #1c120b; 
+}
 #btn-ability {
   position: absolute;
   right: 12px;
@@ -117,8 +123,9 @@ button { font-family: inherit; color: inherit; }
   opacity: 0.55;
   cursor: default;
 }
-body[data-state="travel"] #btn-ability {
-    display: none !important;
+/* Le bouton de capacité n'existe qu'en combat : masqué sur le titre, la carte et le trajet */
+body:not([data-state="battle"]) #btn-ability {
+  display: none !important;
 }
 
 /* Capacité verrouillée */
@@ -132,6 +139,17 @@ body[data-state="travel"] #btn-ability {
   color: #f0c060;
   font-weight: bold;
 }
+.ability-icon{
+  width: 20px;
+  height: 20px;
+}
+.ability-title{
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
 
 /* Les commandes de la carte restent visibles au-dessus du canvas */
 .map-actions { position: absolute; bottom: 12px; left: 8px; right: 8px;
