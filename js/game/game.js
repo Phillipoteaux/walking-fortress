@@ -178,19 +178,18 @@
       return ok();
     }
 
-    /** 
+   /** 
    * Recrutement et suppression des troupes.
    * delta = +1 : recruter
    * delta = -1 : supprimer
    */
   changeTroopCount(type, delta) {
 
-    // Vérifier que le type de troupe existe
+    // Vérifier que le type existe
     if (!(type in B.troops) || !(type in this.troopCounts)) {
       return fail('Type de troupe inconnu');
     }
 
-    // Niveau actuel de la troupe
     const lvl = this.troopLevels[type];
 
     // =====================================
@@ -199,46 +198,50 @@
 
     if (delta === 1) {
 
-      // Vérifier la capacité de la forteresse
+      // Vérifier la capacité maximale
       if (this.usedCapacity() >= this.capacity()) {
-        return fail('Forteresse pleine : améliore l’hôtel de ville');
+        return fail('Forteresse pleine');
       }
 
-      // Calculer le prix selon le niveau
+      // Prix du recrutement
       const cost = B.troopRecruitCost(type, lvl);
 
-      // Vérifier les cristaux disponibles
+      // Vérifier les cristaux
       if (!this.canAfford({ crystal: cost })) {
-        return fail(`Pas assez de cristaux (${cost} requis)`);
+        return fail('Pas assez de cristaux');
       }
 
-      // Déduire les cristaux
+      // Recruter
       this.spend({ crystal: cost });
-
-      // Ajouter la troupe
       this.troopCounts[type]++;
 
       return { ok: true, cost };
     }
 
     // =====================================
-    // SUPPRESSION / REMBOURSEMENT
+    // SUPPRESSION
     // =====================================
 
     if (delta === -1) {
 
-      // Vérifier qu'une troupe peut être supprimée
+      // Vérifier qu'une troupe existe
       if (this.troopCounts[type] <= 0) {
         return fail('Aucune troupe à retirer');
+      }
+
+      // PROTECTION DU DERNIER RÉCOLTEUR
+      // Cette condition s'applique uniquement à la suppression.
+      if (type === 'recolteur' && this.troopCounts[type] <= 1) {
+        return fail('Tu dois conserver au moins un récolteur.');
       }
 
       // Calculer le remboursement
       const refund = B.troopRefund(type, lvl);
 
-      // Retirer la troupe
+      // Supprimer la troupe
       this.troopCounts[type]--;
 
-      // Rendre les cristaux
+      // Rembourser les cristaux
       this.add('crystal', refund);
 
       return { ok: true, refund };
@@ -283,12 +286,36 @@
     /** Supprime un bâtiment et rembourse une partie de la ferraille investie. */
     removeBuilding(i) {
       const s = this.slots[i];
-      if (!s) return fail('Aucun bâtiment');
-      const refund = Math.floor(s.spent * B.REFUND_RATIO);
+      // Vérifier qu'un bâtiment existe
+      if (!s) {
+        return fail('Aucun bâtiment');
+      }
+
+      // PROTECTION DU DERNIER CANON
+      if (s.type === 'canon') {
+        // Compter les canons actuellement construits
+        const cannonCount = this.slots.filter(
+          slot => slot && slot.type === 'canon'
+        ).length;
+        // Interdire la suppression du dernier canon
+        if (cannonCount <= 1) {
+          return fail('Tu dois conserver au moins un canon.');
+        }
+      }
+
+      // REMBOURSEMENT HABITUEL
+      const refund = Math.floor(
+        s.spent * B.REFUND_RATIO
+      );
+
+      // Rembourser la ferraille
       this.stock.scrap += refund;
+
+      // Libérer l'emplacement
       this.slots[i] = null;
       return { ok: true, refund };
     }
+
 
     /* ------------------------------ Hôtel de ville ------------------------------ */
     thCost() {

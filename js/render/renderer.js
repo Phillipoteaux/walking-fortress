@@ -20,7 +20,7 @@
     /** Adapte le canvas à la zone visible (appelé au redimensionnement). */
     resize() {
       const r = this.canvas.parentElement.getBoundingClientRect();
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      this.dpr = Math.min(window.devicePixelRatio || 1, 1.5); //nb de px dans les dessins
       this.cw = r.width; this.ch = r.height;
       this.canvas.width = Math.round(this.cw * this.dpr); this.canvas.height = Math.round(this.ch * this.dpr);
       this.canvas.style.width = this.cw + 'px'; this.canvas.style.height = this.ch + 'px';

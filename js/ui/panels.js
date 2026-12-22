@@ -21,7 +21,7 @@
 
   /* ============================== Contenus ============================== */
 
-    function troopsHtml(g) {
+  function troopsHtml(g) {
     const used = g.usedCapacity(), cap = g.capacity(), maxLvl = g.maxUnitLevel();
 
     let h = head('Troupes');
@@ -51,7 +51,10 @@
 
       // Vérification des conditions
       const canRecruit = used < cap && g.stock.crystal >= recruitCost;
-      const canRemove = g.troopCounts[type] > 0;
+      // Un récolteur doit toujours être conservé
+      const canRemove =
+        g.troopCounts[type] > 0 &&
+        (type !== 'recolteur' || g.troopCounts.recolteur > 1);
 
       // =====================================
       // STATISTIQUES
@@ -147,11 +150,17 @@
     }
     const s = g.slots[i];
     if (s) {
+      // Empêcher la suppression du dernier canon
+      const canDeleteCannon =
+        s.type !== 'canon' ||
+        g.slots.filter(slot => slot && slot.type === 'canon').length > 1;
+
       const d = B.buildings[s.type], max = g.maxUnitLevel(), atMax = s.level >= max, cost = B.buildingUpgradeCost(s.type, s.level);
       h += `<div class="card"><h4>${d.name}<span class="tag">Niv. ${s.level}/${max}</span></h4><p>${d.desc}</p>
         <div class="stats">${buildingStats(s.type, s.level)}</div>
         <div class="grid2">
-        <button class="btn danger" data-act="b-del" data-slot="${i}">Supprimer <span class="cost">+ ${Math.floor(s.spent * B.REFUND_RATIO)} ${ico('scrap')}</span></button>  
+        <button class="btn danger${canDeleteCannon ? '' : ' off'}"
+        data-act="b-del" data-slot="${i}">Supprimer <span class="cost">+ ${Math.floor(s.spent * B.REFUND_RATIO)} ${ico('scrap')}</span></button>  
         <button class="btn${atMax ? ' off' : ''}" data-act="b-up" data-slot="${i}">${atMax ? 'Niveau max' : `Améliorer ${costHtml(cost, g)}`}</button>
         </div></div>`;
     } else {
@@ -181,6 +190,7 @@
       <button class="btn danger" data-act="quit">Quitter vers la carte</button></div>
       <p class="note">Astuce : touche un butin au sol pour y envoyer un récolteur.</p>`;
   }
+
 
   /* ============================== Contrôleur ============================== */
   const P = {

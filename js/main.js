@@ -11,7 +11,7 @@
 
   const App = {
     state: 'title', game: null, battle: null, travel: null, renderer: null,
-    levelNo: 1, speed: 1, selectedSlot: null, time: 0, last: 0, saveT: 0, hinted: false, aimingAbility: false,
+    levelNo: 1, speed: 1, selectedSlot: null, time: 0, last: 0, saveT: 0, hinted: false, aimingAbility: false, TARGET_FPS: 45,
 
     init() {
       this.game = new WF.GameState(WF.Save.load());
@@ -59,9 +59,11 @@
       // =====================================================
 
       const cv = $('game');
-      // Un seul écouteur, installé lors de l'initialisation.
+      // Masquer la portée lors d'un clic hors du canvas
       document.addEventListener('pointerdown', (e) => {
-        if (e.target !== cv) this.renderer.rangeSlot = null;
+        if (e.target !== cv) {
+          this.renderer.rangeSlot = null;
+        }
       });
 
       // Activation : bombardement = viser le terrain, autres = effet immédiat.
@@ -429,7 +431,30 @@
 
     /* ---------------------------------- Boucle ---------------------------------- */
     tick(ts) {
-      const dt = Math.min(0.05, Math.max(0, (ts - this.last) / 1000)); this.last = ts; this.time += dt;
+      // Durée minimale entre deux images
+      const frameDuration = 1000 / this.TARGET_FPS;
+
+      // Temps écoulé depuis la dernière image traitée
+      const elapsed = ts - this.last;
+
+      // Éviter de recalculer et redessiner trop souvent
+      if (elapsed < frameDuration - 2) {
+        requestAnimationFrame((t2) => this.tick(t2));
+        return;
+      }
+
+      // Temps écoulé en secondes
+      const dt = Math.min(
+        0.05,
+        Math.max(0, elapsed / 1000)
+      );
+
+      // Enregistrer le moment de cette image
+      this.last = ts;
+
+      // Temps global des animations
+      this.time += dt;
+
       const r = this.renderer;
 
       if (this.state === 'travel') {

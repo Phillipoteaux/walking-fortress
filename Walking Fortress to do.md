@@ -7,16 +7,11 @@
     - reduire pv des monstres basique mais augmenter leur nombre
     - augmenter pv batiment
 
-\- optimisation performance
+\- optimisation performance (en cours)
 
 \- Wording modale nv
 
 \- supprimer le bouton troupes de la carte
-
-\- changer le menu d'amélioration des capacités --> faire une nouvelle page
-
-
-**Medium priority :**
 
 \- Ajouter un menu sur la page carte en bas (en cours) : 
     - bouton boutique
@@ -24,7 +19,11 @@
     - bouton continuer (qui continue au dernier niveau débloqué)
     - bouton pour gérer ses troupes
 
+**Medium priority :**
+
 \- add un timer
+
+\- add système d'étoile
 
 \- modif projectile en fonction du niveau de troupes et batiments
 
