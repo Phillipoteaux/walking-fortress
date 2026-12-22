@@ -221,7 +221,7 @@
 
     // Intensité de la fumée
     // 1 = quantité normale
-    const smokeMultiplier = o.smokeMultiplier || 3;
+    const smokeMultiplier = o.smokeMultiplier || 1;
 
     // =====================================
     // DESSIN DES PATTES EN ARRIÈRE-PLAN

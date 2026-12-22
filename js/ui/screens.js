@@ -32,13 +32,35 @@
           <div class="hud-res"><span class="res"><i class="ico ico-scrap"></i><b id="map-scrap">0</b></span><span class="res"><i class="ico ico-crystal"></i><b id="map-crystal">0</b></span></div>
         </div>
         <!-- Barre de navigation de la carte, au-dessus du canvas -->
+                <!-- Navigation principale de la carte -->
         <nav class="map-actions">
           <button class="btn alt" data-act="maptroops">Troupes</button>
           <button class="btn alt" data-act="abilities">Capacités</button>
-          <button class="btn alt" data-act="maphelp"> ? </button>
-          <button class="btn alt" data-act="mapshop"><i class="ico ico-crystal"></i></button>
-        </nav>`;
+          <button class="btn alt little" data-act="maphelp">?</button>
+          <button class="btn alt little" data-act="mapshop"><i class="ico ico-crystal"></i></button>
+        </nav>
+
+        <!-- Pages secondaires : troupes, capacités, aide et boutique -->
+        <section id="map-page" class="map-page hidden" aria-label="Menu de la carte">
+          <header class="map-page-head">
+            <button class="btn alt icon" data-act="mapback" aria-label="Retour à la carte">⬅</button>
+
+            <h2 id="map-page-title"></h2>
+
+            <div class="hud-res">
+              <span class="res"><i class="ico ico-scrap"></i><b id="page-scrap">0</b></span>
+              <span class="res"><i class="ico ico-crystal"></i><b id="page-crystal">0</b></span>
+            </div>
+          </header>
+
+          <div id="map-page-content" class="map-page-content"></div>
+        </section>`;
       this.mapHost = $('map-view'); this.mapView = null;
+      // Éléments des pages secondaires
+      this.mapPage = $('map-page');
+      this.mapPageTitle = $('map-page-title');
+      this.mapPageContent = $('map-page-content');
+      this.currentMapPage = null;
       // un tap en dehors de la boîte ferme la fenêtre d'un niveau
       this.modal.addEventListener('click', (e) => {
         if (e.target !== this.modal || this.app.state !== 'map') return;
@@ -64,10 +86,25 @@
         case 'tomap': this.hideModal(); app.quitToMap(); break;
         case 'closelevel': this.closeLevel(); break;
         // Menu de la carte, sans créer de nouveaux écouteurs.
-        case 'abilities': this.showAbilities(); break;
-        case 'maptroops': this.showMapTroops(); break;
-        case 'maphelp': this.toast('Aide : bientôt disponible.'); break;
-        case 'mapshop': this.toast('Boutique : bientôt disponible.'); break;
+        case 'abilities':
+          this.showAbilities();
+          break;
+
+        case 'maptroops':
+          this.showMapTroops();
+          break;
+
+        case 'maphelp':
+          this.showMapHelp();
+          break;
+
+        case 'mapshop':
+          this.showMapShop();
+          break;
+
+        case 'mapback':
+          this.closeMapPage();
+          break;
         case 'ability-equip': {
           const res = app.game.selectAbility(d.type);
           if (!res.ok) this.toast(res.msg);
@@ -90,7 +127,17 @@
     },
 
     /* --------------------------- Écrans --------------------------- */
-    hideAll() { this.title.classList.add('hidden'); this.map.classList.add('hidden'); if (this.mapView) this.mapView.hide(); this.hideModal(); },
+    hideAll() {
+      this.title.classList.add('hidden');
+      this.map.classList.add('hidden');
+
+      if (this.mapView) this.mapView.hide();
+
+      // Fermer également les pages secondaires
+      if (this.mapPage) this.closeMapPage();
+
+      this.hideModal();
+    },
 
     showTitle() {
       this.hideAll(); this.app.setState('title');
@@ -127,9 +174,19 @@
 
     // Met à jour les ressources de la carte après une amélioration.
     refreshMapResources() {
+
       const g = this.app.game;
+
+      // Ressources de la carte
       $('map-scrap').textContent = U.fmt(g.stock.scrap);
       $('map-crystal').textContent = U.fmt(g.stock.crystal);
+
+      // Ressources des pages secondaires
+      const scrap = $('page-scrap');
+      const crystal = $('page-crystal');
+
+      if (scrap) scrap.textContent = U.fmt(g.stock.scrap);
+      if (crystal) crystal.textContent = U.fmt(g.stock.crystal);
     },
 
     // Utilise la modale existante, sans s'opposer au clic d'ouverture des niveaux.
@@ -139,9 +196,63 @@
       this.modal.classList.remove('hidden');
     },
 
+
+
+    // =====================================
+    // NAVIGATION ENTRE LES PAGES DE LA CARTE
+    // =====================================
+
+    openMapPage(page, title, html) {
+
+      // Fermer une éventuelle modale de niveau
+      this.hideModal();
+
+      // Mémoriser la page ouverte
+      this.currentMapPage = page;
+
+      // Mettre à jour le titre et le contenu
+      this.mapPageTitle.textContent = title;
+      this._previousScroll = this.mapPageContent.scrollTop;
+      this.mapPageContent.innerHTML = html;
+
+      // Afficher la page secondaire
+      this.mapPage.classList.remove('hidden');
+
+      // Synchroniser les ressources
+      this.refreshMapResources();
+
+      // Conserver le défilement si on actualise la même page
+      this.mapPageContent.scrollTop =
+        this._previousMapPage === page
+          ? this._previousScroll || 0
+          : 0;
+
+      this._previousMapPage = page;
+    },
+
+    closeMapPage() {
+
+      // Masquer la page secondaire
+      this.mapPage.classList.add('hidden');
+
+      // Vider le contenu
+      this.mapPageContent.innerHTML = '';
+
+      this._previousMapPage = null;
+      this._previousScroll = 0;
+
+      // Aucune page secondaire ouverte
+      this.currentMapPage = null;
+
+      // Actualiser les ressources de la carte
+      this.refreshMapResources();
+    },
+
+
+    //page capacité spéciale
     showAbilities() {
       const g = this.app.game;
-      let html = '<h2>Capacités spéciales</h2><p class="note">Une seule capacité équipée à la fois.</p>';
+      let html = '<p class="note">Une seule capacité équipée à la fois. Améliore tes capacités jusqu’au niveau 5 pour renforcer leurs effets.</p>';
       for (const type of (B.abilityOrder || [])) {
         
         // ÉTAT DE DÉBLOCAGE
@@ -164,24 +275,74 @@
             ? `<button class="btn${equipped ? ' primary' : ''}" data-act="ability-equip" data-type="${type}">${equipped ? '✓ Équipée' : 'Équiper'}</button>`
             : `<span class="tag">🔒 Hôtel de ville niv. ${ability.unlockTH}</span>`
           }
-          ${cost ? `<button class="btn" data-act="ability-upgrade" data-type="${type}">Améliorer ${costHtmlAbility(cost, g)}</button>` : '<span class="tag">Niveau max</span>'}</div>`;
+          ${!unlocked ? '' : cost ? `<button class="btn" data-act="ability-upgrade" data-type="${type}">Améliorer ${costHtmlAbility(cost, g)}</button>` : '<span class="tag">Niveau max</span>'}</div>`;
       }
-      html += '<button class="btn alt block" data-act="closelevel">Fermer</button>';
-      this.openMapMenu(html);
+      this.openMapPage(
+        'abilities',
+        'Capacités',
+        html
+      );
     },
 
+
+    // page troupes
     // Même présentation des coûts que les autres panneaux.
     showMapTroops() {
       const g = this.app.game;
-      let html = '<h2>Améliorer les troupes</h2>';
+      let html = '<p class="note">Améliore tes troupes pour augmenter leurs statistiques et renforcer ta garnison.</p>';
       for (const type of B.troopOrder) {
         const lvl = g.troopLevels[type], max = g.maxUnitLevel();
         const cost = lvl < max ? B.troopUpgradeCost(type, lvl) : null;
         html += `<div class="card"><h4>${B.troops[type].name} <span class="tag">Nv. ${lvl}/${max}</span></h4>
           ${cost ? `<button class="btn block" data-act="maptroop-up" data-type="${type}">Améliorer ${costHtmlAbility(cost, g)}</button>` : '<p class="note">Niveau maximum</p>'}</div>`;
       }
-      html += '<button class="btn alt block" data-act="closelevel">Fermer</button>';
-      this.openMapMenu(html);
+      this.openMapPage(
+        'troops',
+        'Troupes',
+        html
+      );
+    },
+
+    // PAGE AIDE
+    showMapHelp() {
+      const html = `
+        <div class="card">
+          <h3>Guide du jeu</h3>
+          <p>Bienvenue dans Walking Fortress !</p>
+          <p>Protège ta forteresse ambulante contre les vagues de monstres.</p>
+          <p>Améliore tes troupes, construis des défenses et récolte des ressources pour progresser.</p>
+        </div>
+        <div class="card">
+          <h3>Commandes</h3>
+          <p>Appuie sur un emplacement pour gérer ses bâtiments.</p>
+          <p>Maintiens le doigt sur un bâtiment pour afficher sa portée.</p>
+          <p>Appuie sur un ennemi pour concentrer les attaques de tes troupes.</p>
+        </div>
+      `;
+      this.openMapPage(
+        'help',
+        'Aide',
+        html
+      );
+    },
+
+
+    // PAGE BOUTIQUE
+    showMapShop() {
+      const html = `
+        <div class="card">
+          <h3>Boutique</h3>
+          <p>Bienvenue dans la boutique de Walking Fortress.</p>
+          <p class="note">
+            De nouveaux objets et améliorations seront disponibles prochainement.
+          </p>
+        </div>
+      `;
+      this.openMapPage(
+        'shop',
+        'Boutique',
+        html
+      );
     },
 
     /** Fenêtre d'un niveau (tap sur la carte) : numéro, nom, région, niveau des monstres. */

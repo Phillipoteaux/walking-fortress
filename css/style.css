@@ -32,7 +32,7 @@ button { font-family: inherit; color: inherit; }
 .hud-level { flex: 1; min-width: 0; line-height: 1.15; }
 .hud-level b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud-level span { font-size: 12px; color: var(--muted); font-family: system-ui, sans-serif; }
-.hud-res { display: flex; gap: 10px; }
+.hud-res { display: flex; gap: 8px; }
 .res { display: flex; align-items: center; gap: 4px; background: rgba(0,0,0,.35); padding: 4px 8px; border-radius: 14px; font-family: system-ui, sans-serif; font-size: 14px; }
 .hp-wrap { position: relative; margin-top: 6px; }
 .hp-bar { height: 16px; background: rgba(0,0,0,.5); border: 1px solid #1b1008; border-radius: 6px; overflow: hidden; }
@@ -71,10 +71,7 @@ button { font-family: inherit; color: inherit; }
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: linear-gradient(
-    var(--brass-l),
-    var(--brass)
-  );
+  background: linear-gradient(#f6e7c87c, var(--brass-l));
   border: 2px solid #c9973f;
   box-shadow: 0 3px 12px #0008;
   z-index: 6;
@@ -152,11 +149,122 @@ body:not([data-state="battle"]) #btn-ability {
 
 
 /* Les commandes de la carte restent visibles au-dessus du canvas */
-.map-actions { position: absolute; bottom: 12px; left: 8px; right: 8px;
-  z-index: 5; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 5px;
-  padding: 8px; border: 1px solid #b8864a; border-radius: 12px;
-  background: rgba(42,26,15,.94); }
-.map-actions .btn { padding: 8px 2px; font-size: clamp(10px,2.8vw,13px); min-width: 0; }
+.map-actions { 
+  position: absolute; 
+  bottom: 12px; 
+  left: 8px; 
+  right: 8px;
+  z-index: 5; 
+  display: flex;
+  /* display: grid; 
+  grid-template-columns: repeat(4, minmax(0,1fr));  */
+  gap: 5px;
+  padding: 8px; 
+  border: 1px solid #b8864a; 
+  border-radius: 12px;
+  background: rgba(42,26,15,.94); 
+  justify-content:space-around
+}
+.map-actions .btn { 
+  padding: 8px; 
+  font-size: clamp(10px,2.8vw,13px); 
+  min-width: 0; 
+  width: 100%;
+}
+.map-actions .little{
+  width: fit-content;
+  min-width: 48px;
+}
+
+#map-page {
+  position: absolute;
+  inset: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  z-index: 10;
+
+  background: linear-gradient(
+    180deg,
+    #3d2817,
+    #24170f
+  );
+
+  color: var(--cream);
+
+  overflow: hidden;
+}
+
+/* En-tête fixe */
+.map-page-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px;
+  border-bottom: 2px solid var(--brass);
+  background: #302014;
+  flex-shrink: 0;
+}
+
+.map-page-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 20px;
+  color: var(--cream);
+}
+
+/* Ressources en haut à droite */
+.map-page-head .hud-res {
+  display: flex;
+  gap: 8px;
+}
+
+/* Zone défilante */
+.map-page-content {
+  flex: 1;
+  min-height: 0;
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  padding: 16px 12px 28px;
+
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Cartes des capacités et des troupes */
+.map-page-content .card {
+  margin-bottom: 14px;
+}
+
+/* Boutons */
+.map-page-content .btn {
+  margin-top: 8px;
+}
+
+/* Adaptation mobile */
+@media (max-width: 400px) {
+
+  .map-page-head {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .map-page-head h2 {
+    font-size: 17px;
+  }
+
+  .map-page-head .hud-res {
+    gap: 8px;
+  }
+
+  .map-page-content {
+    padding: 12px 12px 24px;
+  }
+}
+
+
 #game { display: block; touch-action: none; }
 .toast { 
   position: absolute; 

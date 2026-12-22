@@ -381,7 +381,18 @@
           ctx.fillStyle = `rgba(230,210,170,${0.35 * (1 - p)})`; ctx.beginPath(); ctx.arc(w.fc.x + sx * (70 + (i % 3) * 8), w.fc.y + 60 + p * 40, 5 + p * 9, 0, 6.3); ctx.fill();
         }
       }
-      WF.FortressDraw.draw(ctx, w.fc.x, w.fc.y, { th: o.th, t: o.time, walk: o.walk, planted: o.planted, lift: o.lift, hpRatio: 1, flash: 0 });
+      WF.FortressDraw.draw(ctx, w.fc.x, w.fc.y, {
+        th: o.th,
+        t: o.time,
+        walk: o.walk,
+        planted: o.planted,
+        lift: o.lift,
+        hpRatio: 1,
+        flash: 0,
+
+        // Fumée normale pendant tous les déplacements
+        smokeMultiplier: 1
+      });
       if (o.dust) {   // onde de poussière à l'atterrissage
         ctx.strokeStyle = `rgba(240,220,180,${0.7 * (1 - o.dust)})`; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.ellipse(w.fc.x, w.fc.y + 10, 90 + o.dust * 120, 70 + o.dust * 90, 0, 0, 6.3); ctx.stroke();
