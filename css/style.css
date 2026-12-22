@@ -144,7 +144,11 @@ body:not([data-state="battle"]) #btn-ability {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+.solo{
+  margin-left: 0 !important;
 }
 
 
@@ -236,6 +240,14 @@ body:not([data-state="battle"]) #btn-ability {
 /* Cartes des capacités et des troupes */
 .map-page-content .card {
   margin-bottom: 14px;
+}
+.card .btn{
+  width: 100%;
+}
+.btn-grp {
+  display: flex;
+  gap: 8px;
+  flex-wrap: inline-flex;
 }
 
 /* Boutons */

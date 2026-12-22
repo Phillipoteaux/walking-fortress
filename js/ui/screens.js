@@ -272,10 +272,10 @@
           <p>${a.desc}</p><p class="note">Recharge : ${a.cooldown}s${a.duration ? ` · Durée : ${B.abilityStat(type, lvl, 'duration')}s` : ''}${a.damage !== undefined ? ` · Dégâts : ${B.abilityStat(type, lvl, 'damage')}` : ''}</p>
           
           ${unlocked
-            ? `<button class="btn${equipped ? ' primary' : ''}" data-act="ability-equip" data-type="${type}">${equipped ? '✓ Équipée' : 'Équiper'}</button>`
-            : `<span class="tag">🔒 Hôtel de ville niv. ${ability.unlockTH}</span>`
+            ? `<div class="btn-grp"><button class="btn${equipped ? ' primary' : ''}" data-act="ability-equip" data-type="${type}">${equipped ? '✓ Équipée' : 'Équiper'}</button>`
+            : `<span class="tag solo">🔒 Hôtel de ville niv. ${ability.unlockTH}</span>`
           }
-          ${!unlocked ? '' : cost ? `<button class="btn" data-act="ability-upgrade" data-type="${type}">Améliorer ${costHtmlAbility(cost, g)}</button>` : '<span class="tag">Niveau max</span>'}</div>`;
+          ${!unlocked ? '' : cost ? `<button class="btn" data-act="ability-upgrade" data-type="${type}">Améliorer ${costHtmlAbility(cost, g)}</button>` : '<span class="tag">Niveau max</span>'}</div></div>`;
       }
       this.openMapPage(
         'abilities',

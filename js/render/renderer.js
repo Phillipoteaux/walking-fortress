@@ -192,31 +192,28 @@
       const focus = b.focusEnemy;
       if (focus && !focus.dead) {
         ctx.save();
+        ctx.translate(focus.x, focus.y);
+
+        // Pulsation légère
+        const pulse = Math.sin(t * 5) * 2;
+        const ringR = focus.r + 7 + pulse;
+
         // Cercle rouge autour de l'ennemi
         ctx.strokeStyle = '#ff3b30';
         ctx.lineWidth = 2.5;
-        // Pulsation légère
-        const pulse = Math.sin(t * 5) * 2;
         ctx.beginPath();
-        ctx.arc(
-          focus.x,
-          focus.y,
-          focus.r + 7 + pulse,
-          0,
-          Math.PI * 2
-        );
+        ctx.arc(0, 0, ringR, 0, Math.PI * 2);
         ctx.stroke();
-        // Petit repère central
+
+        // 4 repères ovales (haut, droite, bas, gauche)
         ctx.fillStyle = '#ff3b30';
-        ctx.beginPath();
-        ctx.arc(
-          focus.x,
-          focus.y - focus.r - 9,
-          3,
-          0,
-          Math.PI * 2
-        );
-        ctx.fill();
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.ellipse(ringR, 0, 5.5, 2.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.rotate(Math.PI / 2);
+        }
+
         ctx.restore();
       }
 

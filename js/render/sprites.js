@@ -331,14 +331,71 @@
   }
 
   function drawBuilding(ctx, b, fc) {
-    ctx.save(); ctx.translate(b.x, b.y);
+    ctx.save();
+    ctx.translate(b.x, b.y);
     if (b.disabled) { // ruines fumantes
-      circle(ctx, 0, 0, 13, '#4d4640'); ctx.strokeStyle = '#2b2622'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-9, -4); ctx.lineTo(0, 3); ctx.lineTo(8, -6); ctx.moveTo(-3, 8); ctx.lineTo(4, 1); ctx.stroke();
-      ctx.restore(); return;
+      const emberColor = '#ff9e2c';
+
+      // Plateau sombre
+      circle(ctx, 0, 0, 22, '#4a443e');
+      ctx.strokeStyle = '#2b2622';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Fissures et tache sombre
+      ctx.fillStyle = '#2b2622';
+      ctx.beginPath();
+      ctx.arc(-9, -9, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.lineCap = 'butt';
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(2, -16); ctx.lineTo(15, -7);
+      ctx.moveTo(-14, 1); ctx.lineTo(-1, -4); ctx.lineTo(14, -1);
+      ctx.moveTo(-1, -4); ctx.lineTo(-6, 11);
+      ctx.stroke();
+
+      // 3 braises en forme de goutte qui vacillent
+      const embers = [
+        { x: -13, y: -2, scale: 1 },
+        { x: 13,  y: -3, scale: 1 },
+        { x: 2,   y: 13, scale: 1.05 }
+      ];
+
+      const drawEmberDrop = (x, y, s) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(s, s);
+        ctx.fillStyle = emberColor;
+        ctx.beginPath();
+        ctx.moveTo(0, -6.5);
+        ctx.bezierCurveTo(4.5, -1, 5.2, 4.2, 0, 5.5);
+        ctx.bezierCurveTo(-5.2, 4.2, -4.5, -1, 0, -6.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+
+      // particules de feu
+      const t = performance.now() * 0.001;
+      const speed = 3.2;
+      for (let i = 0; i < embers.length; i++) {
+        const e = embers[i];
+        const phase = t * speed + i * 2.1;
+        const flicker =
+          1 +
+          Math.sin(phase) * 0.12 +
+          Math.sin(phase * 2.3 + 0.7) * 0.06;
+        drawEmberDrop(e.x, e.y, e.scale * flicker);
+      }
+
+      ctx.restore();
+      return;
     }
     const kick = b.recoil > 0 ? b.recoil * 20 : 0;
     ctx.save();
+
     if (b.type === 'canon') {
       drawCanon(ctx, b, kick);
       ctx.restore(); ctx.save();
