@@ -9,9 +9,15 @@
 
 \- optimisation performance (en cours)
 
+\- changer icon diamant des pages du menu
+
+\- gérer apparition monstres selon régions
+
 \- Wording modale nv
 
 \- supprimer le bouton troupes de la carte
+
+\- réfléchir à un game design ou mode "hardcore" ou on ne peut perdre qu'une seule fois la forteresse sinon on recommence tout
 
 \- addvisuels en bas et en haut sur la page d'accueil (en cours)
 
@@ -42,6 +48,8 @@
 \- ajouter des succes + google play
 
 \- optimiser le code
+
+\- faire la version en anglais
 
 
 

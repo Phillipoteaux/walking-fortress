@@ -6,7 +6,7 @@
   'use strict';
   const B = WF.Balance, L = WF.Levels, U = WF.Utils;
   const $ = (id) => document.getElementById(id);
-  const costHtmlAbility = (cost, g) => `<span class="cost${g.canAfford(cost) ? '' : ' bad'}">${cost.crystal || 0} 💎</span>`;
+  const costHtmlAbility = (cost, g) => `<span class="cost${g.canAfford(cost) ? '' : ' bad'}">${cost.crystal || 0} <i class="ico ico-crystal"></i>`;
 
   const Screens = {
     init(app) {

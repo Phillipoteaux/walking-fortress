@@ -16,10 +16,10 @@
       id: 0, name: 'Plaines de cuivre', levels: [1, 2, 3],
       // Probabilités d'apparition des monstres
       spawnWeights: {
-        rampant: 50,    // 50 %
-        brute: 25,      // 25 %
-        cracheur: 15,   // 15 %
-        artilleur: 10,  // 10 %
+        rampant: 80,    // 60 %
+        brute: 0,      // 0 %
+        cracheur: 20,   // 15 %
+        artilleur: 0,  // 0 %
       },
       theme: {
         ground: '#86b86a', blotA: '#9bc97d', blotB: '#74a559', deco: 'plain',
@@ -29,10 +29,10 @@
     {
       id: 1, name: 'Marais à vapeur', levels: [4, 5, 6],
       spawnWeights: {
-        rampant: 30,
-        brute: 30,
+        rampant: 55,
+        brute: 20,
         cracheur: 25,
-        artilleur: 15,
+        artilleur: 0,
       },
       theme: {
         ground: '#4c9a8a', blotA: '#5fb0a0', blotB: '#3f8576', deco: 'swamp',
@@ -44,8 +44,8 @@
       spawnWeights: {
         rampant: 20,
         brute: 35,
-        cracheur: 20,
-        artilleur: 25,
+        cracheur: 30,
+        artilleur: 15,
       },
       theme: {
         ground: '#d9a066', blotA: '#e7b680', blotB: '#c58b53', deco: 'canyon',
@@ -110,31 +110,31 @@
   ];
 
   const levelNames = [
+    // Plaines de cuivre
     'Prairie aux Engrenages', 'Bois des Ressorts', 'Colline de Laiton',
+    // Marais à vapeur
     'Marais Brumeux', 'Tourbière Fumante', 'Lac Chaudron',
+    // Canyon rouillé
     'Canyon Écarlate', 'Mesa de Rouille', 'Gorge des Pistons',
-    'Cratère du Colosse',
-    // Cratère de fer (suite)
-    'Forges Éteintes', 'Gouffre Incandescent',
+    // Cratère de fer
+    'Cratère du Colosse','Forges Éteintes', 'Gouffre Incandescent',
     // Toundra givrée
-    'Col des Glaçons', 'Lac Gelé', 'Pic des Engrenages Givrés',
+    'Col des Glaçons', 'Lac Gelé', 'Pic Tourne Vis',
     // Cité des ruines
-    'Faubourg Rouillé', 'Usine Abandonnée', 'Grand Atelier',
+    'Faubourg Rouillé', 'Usine Abandonnée', 'Atelier clandestin',
     // Cimes de l\u2019orage
-    'Falaises Électriques', 'Plateau des Éclairs', 'Citadelle du Tonnerre',
+    'Falaises Électriques', 'Plaine des Testla', 'Citadelle Tempètueuse',
   ];
 
   /* ==========EXCEPTIONS PAR NIVEAU======= */
 
-  // Permet de modifier les probabilités
-  // d'un niveau sans toucher à sa région.
+  // Permet de modifier les probabilités d'un niveau sans toucher à sa région.
 
   const levelSpawnOverrides = {
 
     // NIVEAU 1 : aucun ennemi à distance
     1: {
       cracheur: 0,
-      artilleur: 0,
     },
 
     // Niveaux 2 et 3 : utilisent les probabilités normales de leur région. Les poids restants sont automatiquement redistribués proportionnellement
