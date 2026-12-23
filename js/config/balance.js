@@ -111,7 +111,7 @@
     },
     rempart: {
       name: 'Rempart', desc: 'Mur très résistant qui attire les attaques ennemies.',
-      hp: 520, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 1.0,
+      hp: 720, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 1.0,
     },
   };
   B.buildingOrder = ['canon', 'huile', 'rempart'];
@@ -201,9 +201,9 @@
       </svg>`.trim(),   
       cooldown: 15, // Recharge en secondes    
       damage: 320, // Dégâts de base    
-      damagePerLevel: 30, // Dégâts supplémentaires par niveau    
+      damagePerLevel: 40, // Dégâts supplémentaires par niveau    
       radius: 65, // Rayon de l'explosion      
-      upgradeCost: 150, // Coût de la première amélioration
+      upgradeCost: 125, // Coût de la première amélioration
 
       projectileSpeed: 240,  // Vitesse du boulet
       projectileRadius: 11,  // Taille du boulet

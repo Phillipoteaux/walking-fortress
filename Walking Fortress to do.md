@@ -25,7 +25,7 @@
 
 \- add un timer
 
-\- add système d'étoile
+\- add système d'étoile basé sur le nombre de dégat pris / bat perdu
 
 \- modif projectile en fonction du niveau de troupes et batiments
 
