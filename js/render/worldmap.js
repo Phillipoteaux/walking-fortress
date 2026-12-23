@@ -32,6 +32,14 @@
   const HIT_R = 44;        // zone de tap (plus large que le dessin : doigts)
   const WALK_SPEED = 65;   // px de carte / seconde
   const FORT_SCALE = 0.28; // taille de la mini-forteresse
+  const STAR_IMAGES = {
+    full: new Image(),
+    empty: new Image()
+  };
+
+  // Chemins relatifs à index.html
+  STAR_IMAGES.full.src = 'visuels/star-full.svg';
+  STAR_IMAGES.empty.src = 'visuels/star-empty.svg';
   const STOP_BEFORE = 64;  // la forteresse s'arrête ce nombre de px AVANT le niveau (pour ne pas cacher le bouton)
   const MON_R = { rampant: 9, brute: 12, cracheur: 9, artilleur: 11, boss: 26 }; // taille des monstres de la carte
 
@@ -295,6 +303,8 @@
       this.completed = (o && o.completed) || null;   // { [niveau]: truthy } ; sinon : « terminé » = niveau < unlocked
       this.resize();
 
+      this.levelStars = o.levelStars || {};
+
       // d'où part la forteresse ? (dernière position mémorisée, jamais au-delà du dernier niveau débloqué)
       let from = this.store.get();
       if (!(from >= 1)) from = this.unlocked;
@@ -520,7 +530,71 @@
       }
 
       this._drawMonsters(ctx, viewH);
-      for (const nd of lay.nodes) if (nd.y > this.camY - 70 && nd.y < this.camY + viewH + 70) this._drawNode(ctx, nd, shown);
+      // =====================================
+      // AFFICHAGE DES NIVEAUX ET DES ÉTOILES
+      // =====================================
+
+      for (const nd of lay.nodes) {
+
+        // Dessiner uniquement les niveaux visibles
+        if (nd.y > this.camY - 70 && nd.y < this.camY + viewH + 70) {
+
+          // Dessin habituel du niveau
+          this._drawNode(ctx, nd, shown);
+
+          // Nombre d'étoiles obtenues
+          const stars = this.levelStars?.[nd.no] || 0;
+
+          // Afficher les étoiles uniquement si le niveau
+          // possède un score enregistré
+          if (stars > 0) {
+
+            ctx.save();
+
+            // =====================================
+            // PARAMÈTRES PERSONNALISABLES
+            // =====================================
+
+            const starSize = 22;          // Taille des étoiles
+            const starSpacing = 20;       // Espacement horizontal
+            const starOffsetY = 25;       // Décalage sous le niveau
+
+            // =====================================
+            // DESSIN DES TROIS ÉTOILES PERSONNALISÉES
+            // =====================================
+
+            for (let i = 0; i < 3; i++) {
+
+              const img = i < stars
+                ? STAR_IMAGES.full
+                : STAR_IMAGES.empty;
+
+              // Position horizontale
+              const x = nd.x + (i - 1) * starSpacing;
+
+              // Position verticale
+              // L'étoile centrale est plus basse
+              const arcDepth = 4; // Profondeur de l'arc
+              const y = nd.y + starOffsetY
+                + (i === 1 ? arcDepth : 0);
+
+              // Dessiner uniquement lorsque l'image est chargée
+              if (img.complete && img.naturalWidth > 0) {
+
+                ctx.drawImage(
+                  img,
+                  x - starSize / 2,
+                  y - starSize / 2,
+                  starSize,
+                  starSize
+                );
+              }
+            }
+
+            ctx.restore();
+          }
+        }
+      }
 
       // poussière + mini-forteresse
       for (const p of this.puffs) {

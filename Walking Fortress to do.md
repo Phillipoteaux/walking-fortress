@@ -9,16 +9,6 @@
 
 \- optimisation performance (en cours)
 
-\- changer icon diamant des pages du menu
-
-\- gérer apparition monstres selon régions
-
-\- Wording modale nv
-
-\- supprimer le bouton troupes de la carte
-
-\- réfléchir à un game design ou mode "hardcore" ou on ne peut perdre qu'une seule fois la forteresse sinon on recommence tout
-
 \- addvisuels en bas et en haut sur la page d'accueil (en cours)
 
 \- Ajouter un menu sur la page carte en bas (en cours) : 
@@ -27,9 +17,22 @@
     - bouton continuer (qui continue au dernier niveau débloqué)
     - bouton pour gérer ses troupes
 
+\- Adapter la récompense de fin de lvl en fonction du nb d etoile
+
 **Medium priority :**
 
 \- add un timer
+
+\- Add un système de réparation des bat avec du scrap ou de réaparition de trouvec crystal PENDANT les vagues
+
+\- réfléchir à un mode "hardcore" :
+    - on ne peut perdre qu'une seule fois la forteresse sinon on recommence tout 
+    - si on quitte une vague en cours, on perd sa série => prévoir msg
+    - Les pv du th ne se régènère pas entre les vagues
+    - Les monnaies sont differentes, les scarp et crystal n'existe pas, ils sont remplacé par des cristaux rouges, et n'apparaissent que dans le mode hardcore -> Adapter le header, les améliorations etc... mais garder les même cout
+    - la map est la meme mais il y a un effet rouge sur les bord de la carte
+
+\- supprimer le bouton troupes de la carte (remplacer par mode de jeux)
 
 \- add système d'étoile basé sur le nombre de dégat pris / bat perdu
 

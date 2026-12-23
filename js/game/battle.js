@@ -28,8 +28,11 @@
       this.queue = [];             // apparitions restantes de la vague
       this.gained = { scrap: 0, crystal: 0 };
       this.killed = 0;
+      
+      this.destroyedBuildings = 0;// Nb total de destructions de bâtiments pendant le niveau
 
       this.fort = { kind: 'fort', x: world.fc.x, y: world.fc.y, r: C.FORT_RADIUS, hp: game.fortHp(), maxHp: game.fortHp(), flash: 0 };
+      this.fortMinHp = this.fort.hp; // Plus faible quantité de PV atteinte pendant le niveau
       this.troops = []; this.buildings = []; this.enemies = [];
       this.projectiles = []; this.puddles = []; this.drops = [];this.specialShots = [];
       this.fx = []; this.floats = [];
@@ -205,7 +208,7 @@
       // Entre deux vagues : les troupes tombées reviennent, tout est réparé
       for (const t of this.troops) { t.dead = false; t.hp = t.maxHp; }
       for (const b of this.buildings) { b.disabled = false; b.hp = b.maxHp; }
-      this.fort.hp = Math.min(this.fort.maxHp, this.fort.hp + this.fort.maxHp * 0.25);
+      this.fort.hp = Math.min(this.fort.maxHp, this.fort.hp + this.fort.maxHp * 0.10); //hp recup par l'hdv
       this.projectiles = []; this.puddles = [];
       this.layoutPosts();
       if (this.wave >= L.WAVES) return this.victory();
@@ -221,7 +224,30 @@
       this.gained.scrap += bonus.scrap; this.gained.crystal += bonus.crystal;
       this.game.completeLevel(this.levelNo);
       this.phase = 'victory';
-      this.result = { type: 'victory', gained: this.gained, bonus, killed: this.killed };
+      // CALCUL DES ÉTOILES     
+      const hpRatio = Math.max( // Pourcentage de PV conservés
+        0,
+        this.fortMinHp / this.fort.maxHp
+      );
+      const stars = B.calculateStars( // Nombre d'étoiles obtenues
+        this.destroyedBuildings,
+        hpRatio
+      );
+      this.game.setLevelStars(this.levelNo, stars); // Enregistrer le meilleur score
+      
+      this.result = {
+        type: 'victory',
+        gained: this.gained,
+        bonus,
+        killed: this.killed,
+
+        // Résultat des étoiles
+        stars,
+
+        // Statistiques du niveau
+        destroyedBuildings: this.destroyedBuildings,
+        hpRatio,
+      };
       this.onEnd('victory', this.result);
     }
 
@@ -531,10 +557,18 @@
 
       // Dégâts sur la forteresse
       if (o.kind === 'fort') {
+
+        // Appliquer les dégâts
         o.hp -= damage;
+
+        // Mémoriser les PV les plus bas atteints
+        this.fortMinHp = Math.min(
+          this.fortMinHp,
+          o.hp
+        );
+
         return;
       }
-
       // Dégâts sur les unités et bâtiments
       o.hp -= damage;
 
@@ -542,12 +576,22 @@
 
       o.hp = 0;
 
+
       // Bâtiment détruit
       if (o.kind === 'building') {
+
+        // Enregistrer la destruction
+        this.destroyedBuildings++;
+
+        // Désactiver le bâtiment
         o.disabled = true;
+
+        // Effet visuel existant
         this.puff(o.x, o.y, '#777', 8);
+
         return;
       }
+
 
       // Mort d'une troupe
       if (o.kind === 'troop') {

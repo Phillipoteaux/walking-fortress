@@ -169,7 +169,15 @@
           onLocked: () => this.toast('Termine le niveau précédent pour débloquer celui-ci.'),
         });
       }
-      this.mapView.show({ unlocked: Math.min(g.unlocked, L.LEVEL_COUNT), completed: g.completed, th: g.th });
+      this.mapView.show({
+        unlocked: Math.min(g.unlocked, L.LEVEL_COUNT),
+        completed: g.completed,
+
+        // Étoiles obtenues sur les niveaux
+        levelStars: g.levelStars || {},
+
+        th: g.th
+      });
     },
 
     // Met à jour les ressources de la carte après une amélioration.
@@ -347,12 +355,40 @@
 
     /** Fenêtre d'un niveau (tap sur la carte) : numéro, nom, région, niveau des monstres. */
     showLevel(n) {
-      const g = this.app.game, r = L.regionOf(n), first = L.monsterLevel(n, 1), last = L.monsterLevel(n, 3);
-      const done = g.completed[n], final = n >= L.LEVEL_COUNT;
+
+      // Données du joueur
+      const g = this.app.game;
+
+      // Meilleur score enregistré pour ce niveau
+      const stars = g.levelStars?.[n] || 0;
+
+      // Informations du niveau
+      const r = L.regionOf(n);
+      const first = L.monsterLevel(n, 1);
+      const last = L.monsterLevel(n, 3);
+
+      const done = g.completed[n];
+      const final = n >= L.LEVEL_COUNT;
       $('modal-box').innerHTML = `
         <p class="tiny" style="margin:0">${r.name}</p>
         <h2 style="margin:2px 0">Niveau ${n}</h2>
-        <p style="margin:0 0 10px"><b>${L.name(n)}</b>${done ? ' · ✔ terminé' : ''}</p>
+        <p style="margin:0 0 10px"><b>${L.name(n)}</b></p>
+
+        ${done ? `
+        <div class="level-stars">
+
+          ${Array.from({ length: 3 }, (_, i) => `
+            <img
+              src="visuels/${i < stars ? 'star-full.svg' : 'star-empty.svg'}"
+              class="level-star"
+              alt="${i < stars ? 'Étoile obtenue' : 'Étoile non obtenue'}"
+            >
+          `).join('')}
+
+        </div>
+      ` : ''}
+
+
         <p>Monstres de niveau <b>${first}</b> à <b>${last}</b></p>
         <div class="stack"><button class="btn primary" data-act="play" data-level="${n}">${done ? 'Rejouer' : 'Jouer'}</button><button class="btn alt" data-act="closelevel">Fermer</button></div>${done ? '<p class="tiny">Rejoue ce niveau pour récolter des ressources.</p>' : ''}`;
       this._levelShownAt = performance.now();
@@ -394,6 +430,17 @@
       if (type === 'victory') {
         const last = n >= L.LEVEL_COUNT;
         h = `<h2>${last ? 'Victoire finale !' : 'Niveau terminé !'}</h2>
+
+          <div class="level-stars">
+            ${Array.from({ length: 3 }, (_, i) => `
+              <img
+                src="visuels/${i < res.stars ? 'star-full.svg' : 'star-empty.svg'}"
+                class="level-star"
+                alt="${i < res.stars ? 'Étoile obtenue' : 'Étoile non obtenue'}"
+              >
+            `).join('')}
+          </div>
+
           <p>${last ? 'Le Colosse du Cratère est vaincu. Ta forteresse ambulante est imprenable !' : `${L.name(n)} est sécurisé. La forteresse peut repartir.`}</p>
           <div class="gain"><span><i class="ico ico-scrap"></i> +${U.fmt(res.gained.scrap)}</span><span><i class="ico ico-crystal"></i> +${U.fmt(res.gained.crystal)}</span></div>
           <p class="tiny">dont bonus de fin de niveau : ${res.bonus.scrap} ferraille · ${res.bonus.crystal} cristaux</p>

@@ -160,7 +160,7 @@
         <div class="stats">${buildingStats(s.type, s.level)}</div>
         <div class="grid2">
         <button class="btn danger${canDeleteCannon ? '' : ' off'}"
-        data-act="b-del" data-slot="${i}"><img src="visuels/Trash.svg" class="btn-icon"> <span class="cost">+ ${Math.floor(s.spent * B.REFUND_RATIO)} ${ico('scrap')}</span></button>  
+        data-act="b-del" data-slot="${i}"><img src="visuels/Delete.svg" class="btn-icon"> <span class="cost">+ ${Math.floor(s.spent * B.REFUND_RATIO)} ${ico('scrap')}</span></button>  
         <button class="btn${atMax ? ' off' : ''}" data-act="b-up" data-slot="${i}">${atMax ? 'Niveau max' : `<img src="visuels/upgrade.svg" class="btn-icon"> ${costHtml(cost, g)}`}</button>
         </div></div>`;
     } else {

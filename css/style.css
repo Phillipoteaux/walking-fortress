@@ -253,6 +253,14 @@ body:not([data-state="battle"]) #btn-ability {
   gap: 8px;
   flex-wrap: inline-flex;
 }
+.btn-grp .tag{
+  width: 100%;
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-left: 0 !important; 
+}
 
 /* Boutons */
 .map-page-content .btn {
@@ -478,3 +486,30 @@ body[data-state="travel"] #bar, body[data-state="travel"] #hud { visibility: hid
 .lvl.locked { background: rgba(0,0,0,.4); color: var(--muted); cursor: default; border-style: dashed; }
 .lvl.cur { animation: pulse 1.4s infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(255,209,102,.6); } }
+
+
+/* =====================================
+   ÉTOILES DES NIVEAUX
+===================================== */
+
+/* Conteneur des trois étoiles */
+.level-stars {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  gap: 8px;             /* Espacement entre les étoiles */
+  margin: 12px 0;       /* Espacement vertical */
+}
+
+/* Images des étoiles */
+.level-star {
+  width: 34px;          /* Largeur */
+  height: 34px;         /* Hauteur */
+
+  object-fit: contain;  /* Conserve les proportions */
+
+  filter: drop-shadow(
+    0 2px 3px rgba(0, 0, 0, 0.5)
+  );
+}

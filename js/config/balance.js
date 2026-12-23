@@ -330,5 +330,55 @@
     return base + increase * (level - 1);
   };
 
+
+
+
+  /* ============================== ÉTOILES DES NIVEAUX ============================== */
+
+  B.STARS = {
+
+    // Nombre maximum d'étoiles
+    max: 3,
+
+    // Conditions pour obtenir 3 étoiles
+    perfect: {
+      maxDestroyedBuildings: 4, // Maximum 4 bâtiments détruits
+      minHpRatio: 1.00,         // 100 % des PV de l'hdv
+    },
+
+    // Conditions minimales pour obtenir 2 étoiles
+    good: {
+      minHpRatio: 0.60,         // Au moins 60 % des PV
+    },
+
+  };
+
+  // Calcul des étoiles obtenues à la victoire.
+  B.calculateStars = (destroyedBuildings, hpRatio) => {
+
+    const cfg = B.STARS;
+
+    // 3 étoiles : aucune perte de PV et moins de 5 destructions
+    if (
+      destroyedBuildings <= cfg.perfect.maxDestroyedBuildings &&
+      hpRatio >= cfg.perfect.minHpRatio
+    ) {
+      return 3;
+    }
+
+    // 2 étoiles : au moins 60 % des PV restants
+    if (hpRatio >= cfg.good.minHpRatio) {
+      return 2;
+    }
+
+    // 1 étoile : victoire difficile
+    return 1;
+  };
+
+
+
+
+
+
   WF.Balance = B;
 })(window.WF = window.WF || {});

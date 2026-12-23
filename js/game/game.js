@@ -14,6 +14,23 @@
 
   class GameState {
 
+
+    // =====================================
+    // ENREGISTREMENT DES ÉTOILES
+    // =====================================
+
+    setLevelStars(levelNo, stars) {
+
+      // Ancien meilleur résultat
+      const previous = this.levelStars[levelNo] || 0;
+
+      // Conserver uniquement le meilleur score
+      this.levelStars[levelNo] = Math.max(
+        previous,
+        stars
+      );
+    }
+
     // =====================================================
     // GESTION DES CAPACITÉS
     // =====================================================
@@ -90,6 +107,7 @@
       this.nextId = 1;
       this.unlocked = 1;                                        // plus haut niveau jouable
       this.completed = {};                                      // niveaux terminés
+      this.levelStars = {};
       this.settings = { autoCollect: true };
 
 
@@ -151,8 +169,34 @@
     }
 
     toJSON() {
-      const { stock, th, troopCounts, troopLevels, slots, nextId, unlocked, completed, settings, selectedAbility, abilityLevels } = this;
-      return { stock, th, troopCounts, troopLevels, slots, nextId, unlocked, completed, settings, selectedAbility, abilityLevels };
+      const {
+        stock,
+        th,
+        troopCounts,
+        troopLevels,
+        slots,
+        nextId,
+        unlocked,
+        completed,
+        levelStars,
+        settings,
+        selectedAbility,
+        abilityLevels
+      } = this;
+      return {
+        stock,
+        th,
+        troopCounts,
+        troopLevels,
+        slots,
+        nextId,
+        unlocked,
+        completed,
+        levelStars,
+        settings,
+        selectedAbility,
+        abilityLevels
+      };
     }
 
     /* ----------------------------- Valeurs dérivées ----------------------------- */
