@@ -1,8 +1,11 @@
 /**
  * levels.js — Régions, niveaux et composition des vagues.
  *
- * 10 niveaux répartis sur 4 régions. Chaque niveau = 3 vagues ; un boss
+ * 21 niveaux répartis sur 7 régions. Chaque niveau = 3 vagues ; un boss
  * apparaît à la fin de la 3e vague. Niveau des monstres = (niveau-1)*3 + vague.
+ *
+ * AJOUTER DES NIVEAUX : ajouter leur numéro dans `levels` d'une région (ou créer une
+ * région), ajouter leur nom dans `levelNames` et mettre à jour LEVEL_COUNT.
  */
 (function (WF) {
   'use strict';
@@ -50,7 +53,7 @@
       },
     },
     {
-      id: 3, name: 'Cratère de fer', levels: [10],
+      id: 3, name: 'Cratère de fer', levels: [10, 11, 12],
       spawnWeights: {
         rampant: 15,
         brute: 35,
@@ -62,6 +65,48 @@
         mon: { rampant: '#7ad36a', brute: '#3f9a5a', cracheur: '#d6e86a', artilleur: '#3a9a9a', boss: '#6fd08c' },
       },
     },
+    {
+      id: 4, name: 'Toundra givrée', levels: [13, 14, 15],
+      spawnWeights: {
+        rampant: 10,
+        brute: 35,
+        cracheur: 25,
+        artilleur: 30,
+      },
+      theme: {
+        ground: '#c9dfea', blotA: '#dcebf3', blotB: '#b3cfdf', deco: 'frost',
+        rock: '#8fb6cb', gear: 'rgba(120,170,200,.85)',
+        mon: { rampant: '#d8553a', brute: '#2f4a8f', cracheur: '#8e44ad', artilleur: '#1f6f8b', boss: '#c0392b' },
+      },
+    },
+    {
+      id: 5, name: 'Cité des ruines', levels: [16, 17, 18],
+      spawnWeights: {
+        rampant: 8,
+        brute: 35,
+        cracheur: 22,
+        artilleur: 35,
+      },
+      theme: {
+        ground: '#8a8f96', blotA: '#9ba0a7', blotB: '#777c83', deco: 'ruins',
+        rock: '#5f656c', gear: 'rgba(120,125,132,.85)',
+        mon: { rampant: '#e7b73c', brute: '#8e3b2f', cracheur: '#4fd18b', artilleur: '#d0568a', boss: '#e08a2b' },
+      },
+    },
+    {
+      id: 6, name: 'Cimes de l\u2019orage', levels: [19, 20, 21],
+      spawnWeights: {
+        rampant: 5,
+        brute: 35,
+        cracheur: 20,
+        artilleur: 40,
+      },
+      theme: {
+        ground: '#4b4a7c', blotA: '#5b5a90', blotB: '#3d3c68', deco: 'storm',
+        rock: '#2f2e4f', gear: 'rgba(150,150,200,.8)',
+        mon: { rampant: '#f0e04a', brute: '#38b0d8', cracheur: '#ff7ab6', artilleur: '#6adf8a', boss: '#f2d13a' },
+      },
+    },
   ];
 
   const levelNames = [
@@ -69,6 +114,14 @@
     'Marais Brumeux', 'Tourbière Fumante', 'Lac Chaudron',
     'Canyon Écarlate', 'Mesa de Rouille', 'Gorge des Pistons',
     'Cratère du Colosse',
+    // Cratère de fer (suite)
+    'Forges Éteintes', 'Gouffre Incandescent',
+    // Toundra givrée
+    'Col des Glaçons', 'Lac Gelé', 'Pic des Engrenages Givrés',
+    // Cité des ruines
+    'Faubourg Rouillé', 'Usine Abandonnée', 'Grand Atelier',
+    // Cimes de l\u2019orage
+    'Falaises Électriques', 'Plateau des Éclairs', 'Citadelle du Tonnerre',
   ];
 
   /* ==========EXCEPTIONS PAR NIVEAU======= */
@@ -89,7 +142,7 @@
 
   const L = {
     regions,
-    LEVEL_COUNT: 10,
+    LEVEL_COUNT: 21,
     WAVES: 3,
 
     regionOf: (levelNo) => regions.find((r) => r.levels.includes(levelNo)),

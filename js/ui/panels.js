@@ -103,7 +103,7 @@
           <button class="btn${atMax ? ' off' : ''}"
             data-act="troop-up"
             data-type="${type}">
-            ${atMax ? 'Niveau max' : `Améliorer ${costHtml(cost, g)}`}
+            ${atMax ? 'Niveau max' : `<img src="visuels/upgrade.svg" class="btn-icon"> ${costHtml(cost, g)}`}
           </button>
 
         </div>
@@ -160,8 +160,8 @@
         <div class="stats">${buildingStats(s.type, s.level)}</div>
         <div class="grid2">
         <button class="btn danger${canDeleteCannon ? '' : ' off'}"
-        data-act="b-del" data-slot="${i}">Supprimer <span class="cost">+ ${Math.floor(s.spent * B.REFUND_RATIO)} ${ico('scrap')}</span></button>  
-        <button class="btn${atMax ? ' off' : ''}" data-act="b-up" data-slot="${i}">${atMax ? 'Niveau max' : `Améliorer ${costHtml(cost, g)}`}</button>
+        data-act="b-del" data-slot="${i}"><img src="visuels/Trash.svg" class="btn-icon"> <span class="cost">+ ${Math.floor(s.spent * B.REFUND_RATIO)} ${ico('scrap')}</span></button>  
+        <button class="btn${atMax ? ' off' : ''}" data-act="b-up" data-slot="${i}">${atMax ? 'Niveau max' : `<img src="visuels/upgrade.svg" class="btn-icon"> ${costHtml(cost, g)}`}</button>
         </div></div>`;
     } else {
       const lvl = g.newBuildingLevel();

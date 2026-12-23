@@ -121,6 +121,13 @@
         ...this.abilityLevels
       };
 
+      // Rattrapage des sauvegardes : un niveau terminé débloque toujours le suivant.
+      // Nécessaire quand de nouveaux niveaux sont ajoutés après coup (ex. niveau 10 fini
+      // avant l'existence du niveau 11 : `unlocked` valait encore 10).
+      for (const n of Object.keys(this.completed)) {
+        this.unlocked = Math.max(this.unlocked, Math.min(WF.Levels.LEVEL_COUNT, +n + 1));
+      }
+
       if (!B.abilities[this.selectedAbility]) {
         this.selectedAbility = 'cannon';
       }

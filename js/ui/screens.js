@@ -37,7 +37,7 @@
           <button class="btn alt" data-act="maptroops">Troupes</button>
           <button class="btn alt" data-act="abilities">Capacités</button>
           <button class="btn alt little" data-act="maphelp">?</button>
-          <button class="btn alt little" data-act="mapshop"><i class="ico ico-crystal"></i></button>
+          <button class="btn alt little" data-act="mapshop"><img src="visuels/cart.png" class="btn-icon"></button>
         </nav>
 
         <!-- Pages secondaires : troupes, capacités, aide et boutique -->

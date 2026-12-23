@@ -13,6 +13,8 @@
 
 \- supprimer le bouton troupes de la carte
 
+\- addvisuels en bas et en haut sur la page d'accueil (en cours)
+
 \- Ajouter un menu sur la page carte en bas (en cours) : 
     - bouton boutique
     - bouton "?" pour comment jouer (a mettre dans le menu de pause)
@@ -32,12 +34,6 @@
 \- Add evenement selon les terrain
 
 \- Add mortier (bat), bombeur volant (unité), nouveau monstre et mécanique
-
-\- revoir cercle rouge "cible"
-
-\- add 11 nv (carte)
-
-\- addvisuels en bas et en haut sur la page d'accueil
 
 **Low priority :**
 

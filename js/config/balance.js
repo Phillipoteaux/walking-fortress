@@ -56,7 +56,7 @@
     },
     recolteur: {
       name: 'Récolteur', desc: 'Ramasse le butin laissé au sol par les monstres.',
-      hp: 38, dmg: 0, speed: 120, radius: 6, costMul: 0.8,
+      hp: 38, dmg: 0, speed: 220, radius: 6, costMul: 0.8,
     },
   };
   B.troopOrder = ['lancier', 'arbaletier', 'recolteur'];
