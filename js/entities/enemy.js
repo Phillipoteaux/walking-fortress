@@ -16,7 +16,7 @@
         kind: 'enemy', type, def: d, level, x, y, vx: 0, vy: 0, r: d.radius,
         hp: d.hp * g, maxHp: d.hp * g, dmg: d.dmg * g * 0.85, speed: d.speed, armor: d.armor,
         cd: U.rand(0, d.interval), target: null, retarget: 0,
-        slow: 0, slowF: 1,          // ralentissement (huile)
+        slow: 0, slowF: 1.5,          // ralentissement (huile)
         flash: 0, atk: 0,           // animations : flash de dégât, coup donné
         face: Math.PI / 2, anim: U.rand(0, 6), dead: false,
         isBoss: type === 'boss', stompT: d.stompInterval || 0,

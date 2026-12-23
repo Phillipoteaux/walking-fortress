@@ -21,6 +21,20 @@
         + '#btn-ability .ability-icon{width:32px;height:32px;flex:none}'
         + '#btn-ability[data-ability-state="cooldown"] .ability-content{font-size:15px}';
       document.head.appendChild(st);
+      // --- Barre de vie du boss : élément DOM sous le HUD (style : .boss-bar dans style.css) ---
+      this.bossBar = document.createElement('div');
+      this.bossBar.id = 'boss-bar'; this.bossBar.className = 'boss-bar hidden';
+      this.bossBar.setAttribute('role', 'progressbar'); this.bossBar.setAttribute('aria-label', 'Vie du boss');
+      this.bossBar.innerHTML = '<div class="boss-bar-fill"></div><span class="boss-bar-label"></span>';
+      $('stage').appendChild(this.bossBar);
+      this.bossFill = this.bossBar.firstChild; this.bossLabel = this.bossBar.lastChild;
+      // La barre se place juste sous le HUD, quelle que soit sa hauteur (encoche, police, rotation...) :
+      // on recopie la hauteur réelle du HUD dans la variable CSS --hud-h.
+      const hudEl = $('hud');
+      const syncHud = () => { if (hudEl.offsetHeight > 0) document.documentElement.style.setProperty('--hud-h', hudEl.offsetHeight + 'px'); };
+      syncHud(); window.addEventListener('resize', syncHud);
+      if (window.ResizeObserver) new ResizeObserver(syncHud).observe(hudEl);
+
       this.title = $('screen-title'); this.map = $('screen-map'); this.modal = $('modal'); this.toastEl = $('toast'); this.travelEl = $('travel-label');
 
       this.title.addEventListener('click', (e) => this.onClick(e));
@@ -36,7 +50,7 @@
         <nav class="map-actions">
           <button class="btn alt" data-act="maptroops">Troupes</button>
           <button class="btn alt" data-act="abilities">Capacités</button>
-          <button class="btn alt little" data-act="maphelp">?</button>
+          <button class="btn alt little" data-act="maphelp"><img src="visuels/info.svg"></button>
           <button class="btn alt little" data-act="mapshop"><img src="visuels/cart.png" class="btn-icon"></button>
         </nav>
 
@@ -143,11 +157,15 @@
       this.hideAll(); this.app.setState('title');
       const started = this.app.game.unlocked > 1 || Object.keys(this.app.game.completed).length;
       this.title.innerHTML = `
-          <div class="logo"><!--<small>OSCAR · STUDIO</small>--><h1>WALKING<br><span>FORTRESS</span></h1></div> 
+        <img src="visuels/scene-top.png" class="scene-top">
+          <div class="logo"><h1>WALKING<br><span>FORTRESS</span></h1><small>OSCAR · STUDIO</small></div> 
         <div class="title-btns">
           <button class="btn primary" data-act="map">${started ? 'Continuer' : 'Jouer'}</button>
           ${started ? '<button class="btn alt" data-act="new">Nouvelle partie</button>' : ''}
-          <!-- <span class="tiny">Fais marcher ta forteresse de région en région, pose-la, et défends-la.</span> -->
+          <div class="scene">
+            <img src="visuels/scene-left.png">
+            <img src="visuels/scene-right.png">
+          </div>
         </div>`;
       this.title.classList.remove('hidden');
     },
@@ -402,6 +420,7 @@
       const app = this.app, g = app.game, b = app.battle, h = this.hud, c = this.cache;
       const set = (k, el, v) => { if (c[k] !== v) { c[k] = v; el.textContent = v; } };
       set('scrap', h.scrap, U.fmt(g.stock.scrap)); set('crystal', h.crystal, U.fmt(g.stock.crystal));
+      this.updateBossBar(b);
       if (!b) return;
       set('lvl', h.level, `${app.levelNo} · ${L.name(app.levelNo)}`);
       const wave = { prep: 'Préparation', wave: `Vague ${b.wave}`, intermission: `Vague ${b.wave} repoussée`, victory: 'Victoire !', defeat: 'Défaite' }[b.phase];
@@ -421,6 +440,17 @@
 
       const auto = g.settings.autoCollect
       // if (c.auto !== auto) { c.auto = auto; h.auto.classList.toggle('on', auto); h.auto.textContent = 'Récolte ' + (auto ? 'auto' : 'manuelle'); }
+    },
+
+    /** Barre de vie du boss : visible uniquement tant qu'un boss est en vie. N'écrit dans le DOM que si ça change. */
+    updateBossBar(b) {
+      const c = this.cache, boss = b && b.enemies.find((e) => e.isBoss && !e.dead);
+      if (!boss) { if (c.boss !== false) { c.boss = false; this.bossBar.classList.add('hidden'); } return; }
+      if (c.boss !== true) { c.boss = true; this.bossBar.classList.remove('hidden'); }
+      const pct = Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100)).toFixed(1) + '%';
+      if (c.bossPct !== pct) { c.bossPct = pct; this.bossFill.style.width = pct; this.bossBar.setAttribute('aria-valuenow', Math.round(parseFloat(pct))); }
+      const label = `${(boss.def && boss.def.name) || 'Colosse'} · niv. ${boss.level}`;
+      if (c.bossLabel !== label) { c.bossLabel = label; this.bossLabel.textContent = label; }
     },
 
     /* ------------------------------ Résultat / messages ------------------------------ */

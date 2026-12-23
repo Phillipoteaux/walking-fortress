@@ -3,27 +3,27 @@
 
 **High priority :**
 
-\- gérer difficulté (en cours) : 
-    - reduire pv des monstres basique mais augmenter leur nombre
-    - augmenter pv batiment
+\- balance difficulté (en cours)
 
 \- optimisation performance (en cours)
 
 \- addvisuels en bas et en haut sur la page d'accueil (en cours)
+    - Animer courrone
+
+\- mettre la scenery sur toute la hauteur
 
 \- Ajouter un menu sur la page carte en bas (en cours) : 
     - bouton boutique
     - bouton "?" pour comment jouer (a mettre dans le menu de pause)
-    - bouton continuer (qui continue au dernier niveau débloqué)
-    - bouton pour gérer ses troupes
+    - bouton mode difficile
 
 \- Adapter la récompense de fin de lvl en fonction du nb d etoile
 
 **Medium priority :**
 
-\- add un timer
+\- Add un système de réparation des bat avec du scrap ou de réaparition de troupe avec du crystal PENDANT les vagues
 
-\- Add un système de réparation des bat avec du scrap ou de réaparition de trouvec crystal PENDANT les vagues
+\- gérer la casse quand on a trop d'argent => limiter l'affichage a 9999 puis 10k au dessus
 
 \- réfléchir à un mode "hardcore" :
     - on ne peut perdre qu'une seule fois la forteresse sinon on recommence tout 
@@ -38,13 +38,15 @@
 
 \- modif projectile en fonction du niveau de troupes et batiments
 
-\- Faire un tuto pour le nv 1
-
 \- Add evenement selon les terrain
 
 \- Add mortier (bat), bombeur volant (unité), nouveau monstre et mécanique
 
 **Low priority :**
+
+\- Faire un tuto pour le nv 1
+
+\- add un timer
 
 \- ajouter musique et sons
 

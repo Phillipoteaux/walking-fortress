@@ -1,8 +1,7 @@
 /**
  * renderer.js — Orchestration du dessin sur le canvas.
  *
- * Gère : mise à l'échelle (mobile, DPR, bandes noires), conversion écran -> monde,
- * scène de combat, scène de voyage (forteresse qui marche), fond animé des menus.
+ * Gère : mise à l'échelle (mobile, DPR, bandes noires), conversion écran -> monde, scène de combat, scène de voyage (forteresse qui marche), fond animé des menus.
  */
 (function (WF) {
   'use strict';
@@ -12,6 +11,7 @@
     constructor(canvas) {
       this.canvas = canvas; this.ctx = canvas.getContext('2d');
       this.cw = 0; this.ch = 0; this.dpr = 1; this.scale = 1; this.ox = 0; this.oy = 0;
+      this.insetTop = 0; this.insetBottom = 0;   // hauteur du HUD / de la barre du bas qui recouvrent le canvas (px)
       this.world = C.makeWorld(540);
       this.scene = null;
       this.rangeSlot = null; // Bâtiment dont la portée est affichée
@@ -24,17 +24,42 @@
       this.cw = r.width; this.ch = r.height;
       this.canvas.width = Math.round(this.cw * this.dpr); this.canvas.height = Math.round(this.ch * this.dpr);
       this.canvas.style.width = this.cw + 'px'; this.canvas.style.height = this.ch + 'px';
+      this.measureInsets(r);
       this.fit();
     }
+
+    /**
+     * Mesure ce que le HUD (haut) et la barre du bas (#bar) recouvrent du canvas.
+     * Ces éléments sont masqués (display:none) hors combat : on les rend le temps de la mesure
+     * (invisibles), pour que le monde ait la MÊME disposition sur le titre, le trajet et le combat.
+     */
+    measureInsets(canvasRect) {
+      const measure = (id, display) => {
+        const el = document.getElementById(id);
+        if (!el) return null;
+        const saved = el.style.cssText;
+        el.style.setProperty('display', display, 'important');
+        el.style.setProperty('visibility', 'hidden', 'important');
+        const rect = el.getBoundingClientRect();
+        el.style.cssText = saved;
+        return rect;
+      };
+      const hud = measure('hud', 'block'), bar = measure('bar', 'flex');
+      this.insetTop = hud ? Math.max(0, hud.bottom - canvasRect.top) : 0;
+      this.insetBottom = bar ? Math.max(0, canvasRect.bottom - bar.top) : 0;
+    }
+
+    /** Pose le monde dans la zone libre (entre le HUD et la barre du bas), centré. */
     fit() {
-      const w = this.world;
-      this.scale = Math.min(this.cw / w.W, this.ch / w.H);
-      this.ox = (this.cw - w.W * this.scale) / 2; this.oy = (this.ch - w.H * this.scale) / 2;
+      const w = this.world, availH = Math.max(1, this.ch - this.insetTop - this.insetBottom);
+      this.scale = Math.min(this.cw / w.W, availH / w.H);
+      this.ox = (this.cw - w.W * this.scale) / 2;
+      this.oy = this.insetTop + (availH - w.H * this.scale) / 2;
     }
     setWorld(world) { this.world = world; this.scene = null; this.fit(); }
 
-    /** Hauteur de monde idéale pour l'écran actuel (mobile : remplit l'écran). */
-    idealWorld() { return C.makeWorld((this.ch / Math.max(1, this.cw)) * C.W); }
+    /** Hauteur de monde idéale pour la zone libre de l'écran actuel (mobile : la remplit). */
+    idealWorld() { return C.makeWorld(((this.ch - this.insetTop - this.insetBottom) / Math.max(1, this.cw)) * C.W); }
 
     /** Convertit des coordonnées écran (clientX/Y) en coordonnées du monde. */
     toWorld(cx, cy) {
@@ -42,14 +67,23 @@
       return { x: (cx - r.left - this.ox) / this.scale, y: (cy - r.top - this.oy) / this.scale };
     }
 
-    /** Début d'image : efface, applique l'échelle et un éventuel tremblement. */
+    /** Zone du canvas visible, exprimée en coordonnées du monde (peut dépasser le rectangle du monde). */
+    visibleWorld() {
+      const k = this.scale || 1;
+      return { x0: -this.ox / k, y0: -this.oy / k, x1: (this.cw - this.ox) / k, y1: (this.ch - this.oy) / k };
+    }
+
+    /**
+     * Début d'image : efface, applique l'échelle et un éventuel tremblement.
+     * Pas de clip sur le monde : le décor est répété pour couvrir tout l'écran (voir Scenery.drawTiled).
+     */
     begin(shake) {
       const ctx = this.ctx, k = this.scale * this.dpr;
+      ctx.restore(); ctx.save();   // repart d'un état propre à chaque image (sans effet à la 1re image)
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       ctx.fillStyle = '#1c120b'; ctx.fillRect(0, 0, this.cw, this.ch);
       const sx = shake ? (Math.random() - 0.5) * shake * 10 : 0, sy = shake ? (Math.random() - 0.5) * shake * 10 : 0;
       ctx.setTransform(k, 0, 0, k, this.ox * this.dpr + sx, this.oy * this.dpr + sy);
-      ctx.beginPath(); ctx.rect(0, 0, this.world.W, this.world.H); ctx.clip();
     }
 
     ensureScene(region) {
@@ -69,8 +103,8 @@
       // Charger le décor de la région
       this.ensureScene(b.region);
 
-      // Dessiner le décor
-      WF.Scenery.draw(ctx, this.scene, 0, t, w.fc);
+      // Dessiner le décor, répété pour couvrir toute la hauteur de l'écran
+      WF.Scenery.drawTiled(ctx, this.scene, 0, t, w.fc, this.visibleWorld());
 
       // 1. PATTES DERRIÈRE LES EMPLACEMENTS
       WF.FortressDraw.draw(ctx, w.fc.x, w.fc.y, {
@@ -337,18 +371,10 @@
       for (const f of b.fx) S.drawFx(ctx, f);
       for (const f of b.floats) S.drawFloat(ctx, f);
 
-      this.drawBossBar(b); this.drawBanner(b);
+      this.drawBanner(b);
     }
 
-    drawBossBar(b) {
-      const boss = b.enemies.find((e) => e.isBoss);
-      if (!boss) return;
-      const ctx = this.ctx, w = 240, x = (this.world.W - w) / 2, y = 10;
-      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - 2, y - 2, w + 4, 14);
-      ctx.fillStyle = '#d9453b'; ctx.fillRect(x, y, w * Math.max(0, boss.hp / boss.maxHp), 10);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(`COLOSSE  niv. ${boss.level}`, this.world.W / 2, y + 5.5);
-    }
+    // La barre de vie du boss est un élément DOM (#boss-bar) géré par Screens.updateBossBar().
 
     drawBanner(b) {
       if (!b.banner) return;
@@ -370,7 +396,7 @@
       const ctx = this.ctx, w = this.world;
       this.begin(o.shake || 0);
       this.ensureScene(o.region);
-      WF.Scenery.draw(ctx, this.scene, o.scroll, o.time, null);
+      WF.Scenery.drawTiled(ctx, this.scene, o.scroll, o.time, null, this.visibleWorld());
       // poussière soulevée par les pattes
       if (o.walk > 0.2) {
         for (let i = 0; i < 6; i++) {

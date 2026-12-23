@@ -2,8 +2,11 @@
  * constants.js — Dimensions du monde, position des emplacements de défense, etc.
  *
  * Le monde de jeu est en coordonnées "logiques" : 360 de large (mobile portrait),
- * hauteur variable (520..660) selon le ratio de l'écran. Le rendu met ensuite
+ * hauteur variable (H_MIN..H_MAX) selon le ratio de la zone de jeu. Le rendu met ensuite
  * le tout à l'échelle de l'écran réel.
+ *
+ * La zone de jeu = l'écran MOINS le HUD (haut) et la barre du bas (voir Renderer.fit) :
+ * le monde est posé entre les deux, et le décor se prolonge derrière eux.
  */
 (function (WF) {
   'use strict';
@@ -12,13 +15,17 @@
   const C = {
     W: 360,
     H_MIN: 520,
-    H_MAX: 660,
+    H_MAX: 760,   // relevé (660 -> 760) pour que le monde remplisse aussi les écrans très hauts, sans bandes
+
+    /**
+     * Décalage vertical de la forteresse, en unités du monde. 0 = bloc "forteresse + emplacements"
+     * parfaitement centré entre le HUD et la barre du bas. Valeur positive = plus bas (plus de
+     * place au-dessus pour voir arriver les monstres), négative = plus haut.
+     */
+    FORT_VERTICAL_BIAS: 80,
 
     /** Rayon approximatif du corps de la forteresse (ciblage / collisions). */
     FORT_RADIUS: 58,
-    /** Distance entre le centre de la forteresse et le bas du monde. */
-    FORT_BOTTOM_MARGIN: 205,
-
     /** Rayon tactile d'un emplacement de bâtiment. */
     SLOT_RADIUS: 22,
     /**
@@ -40,10 +47,18 @@
 
     SAVE_KEY: 'walking-fortress-save-v1',
 
-    /** Construit la description du monde (taille, centre de la forteresse, slots). */
+    /**
+     * Construit la description du monde (taille, centre de la forteresse, slots).
+     * Le bloc "forteresse + emplacements" est centré verticalement dans le monde
+     * (à FORT_VERTICAL_BIAS près) : son encombrement est calculé d'après SLOT_OFFSETS,
+     * donc rien à retoucher si on déplace ou ajoute des emplacements.
+     */
     makeWorld(h) {
       const H = U.clamp(Math.round(h), C.H_MIN, C.H_MAX);
-      const fc = { x: C.W / 2, y: H - C.FORT_BOTTOM_MARGIN };
+      const ys = C.SLOT_OFFSETS.map((o) => o.y);
+      const above = Math.max(C.FORT_RADIUS, -Math.min.apply(null, ys) + C.SLOT_RADIUS);  // haut du bloc, au-dessus du centre
+      const below = Math.max(C.FORT_RADIUS, Math.max.apply(null, ys) + C.SLOT_RADIUS);   // bas du bloc, sous le centre
+      const fc = { x: C.W / 2, y: (H - (above + below)) / 2 + above + C.FORT_VERTICAL_BIAS };
       const slots = C.SLOT_OFFSETS.map((o) => ({ x: fc.x + o.x, y: fc.y + o.y }));
       return { W: C.W, H, fc, slots };
     },

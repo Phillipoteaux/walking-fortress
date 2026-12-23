@@ -1,9 +1,7 @@
 /**
  * scenery.js — Décors par région (plaines, marais, canyons, cratère).
  *
- * Une "scène" est une liste d'éléments (taches de sol + décorations) générée de
- * façon déterministe à partir de la région. Pendant le voyage, la scène défile
- * verticalement (boucle) ; une fois la forteresse posée, elle est immobile.
+ * Une "scène" est une liste d'éléments (taches de sol + décorations) générée de façon déterministe à partir de la région. Pendant le voyage, la scène défile verticalement (boucle) ; une fois la forteresse posée, elle est immobile.
  */
 (function (WF) {
   'use strict';
@@ -86,7 +84,8 @@
       case 'ember':
         ctx.fillStyle = `rgba(255,170,60,${0.4 + 0.4 * Math.sin(t * 3 + it.v * 20)})`;
         ctx.fillRect(it.x, it.y, 2, 2); ctx.fillRect(it.x + 9, it.y + 5, 2, 2); ctx.fillRect(it.x - 7, it.y + 8, 2, 2); break;
-      /* ---------- Toundra givrée ---------- */
+      
+        /* ---------- Toundra givrée ---------- */
       case 'pine': // sapin enneigé vu de dessus
         ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(it.x + 3, it.y + 5, 12 * s, 8 * s, 0, 0, 6.3); ctx.fill();
         ctx.fillStyle = '#2f5f3a'; ctx.beginPath(); ctx.arc(it.x, it.y, 12 * s, 0, 6.3); ctx.fill();
@@ -168,5 +167,49 @@
     }
   }
 
-  WF.Scenery = { build, draw };
+  /**
+   * Dessine la scène RÉPÉTÉE à l'infini autour du rectangle `view`, pour que le décor couvre
+   * tout l'écran même quand le monde de jeu est plus petit que le canvas (écran très haut ou large).
+   *
+   * Pourquoi c'est "propre" :
+   *  - le sol est rempli une seule fois sur toute la zone (aucune couture entre les tuiles) ;
+   *  - les tuiles se suivent sans recouvrement ni découpe : un décor qui dépasse du bord d'une
+   *    tuile se prolonge naturellement sur la tuile voisine ;
+   *  - toutes les taches de sol sont dessinées avant tous les décors, pour qu'une tache d'une
+   *    tuile ne passe jamais par-dessus un arbre de la tuile voisine.
+   *
+   * @param scroll décalage vertical (voyage), sans limite : la répétition fait la boucle
+   * @param fc     centre de la forteresse (ou null), comme pour draw()
+   * @param view   zone à couvrir, en coordonnées du monde : { x0, y0, x1, y1 }
+   */
+  const TILE_MARGIN = 90; // plus grand rayon d'un élément (taches de sol : jusqu'à ~80)
+  function drawTiled(ctx, scene, scroll, t, fc, view) {
+    const th = scene.region.theme, W = scene.W, H = scene.H, M = TILE_MARGIN;
+    if (!scene.blots) { // listes séparées, calculées une seule fois
+      scene.blots = scene.items.filter((it) => it.k === 'blot');
+      scene.decor = scene.items.filter((it) => it.k !== 'blot');
+    }
+    const pad = 24; // marge de sécurité pour le tremblement d'écran
+    ctx.fillStyle = th.ground;
+    ctx.fillRect(view.x0 - pad, view.y0 - pad, view.x1 - view.x0 + pad * 2, view.y1 - view.y0 + pad * 2);
+
+    // indices des tuiles qui touchent la zone visible
+    const i0 = Math.floor((view.x0 - M) / W), i1 = Math.floor((view.x1 + M) / W);
+    const j0 = Math.floor((view.y0 - M - scroll) / H), j1 = Math.floor((view.y1 + M - scroll) / H);
+
+    for (const list of [scene.blots, scene.decor]) { // 1) taches de sol, 2) décors
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          for (const it of list) {
+            const x = it.x + i * W, y = it.y + scroll + j * H;
+            if (x < view.x0 - M || x > view.x1 + M || y < view.y0 - M || y > view.y1 + M) continue;
+            if (fc && TALL[it.k] && Math.hypot(x - fc.x, y - fc.y) < 130) continue;
+            drawItem(ctx, { k: it.k, x, y, s: it.s, v: it.v }, th, t);
+          }
+        }
+      }
+    }
+  }
+
+  WF.Scenery = { build, draw, drawTiled };
 })(window.WF = window.WF || {});
