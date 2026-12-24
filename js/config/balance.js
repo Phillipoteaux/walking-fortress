@@ -204,8 +204,8 @@
     // Récompenses de base
     const k = levelNo * 3;
 
-    const baseScrap = 25 + 9 * k;
-    const baseCrystal = 15 + 4 * k;
+    const baseScrap = 23 + 9 * k;
+    const baseCrystal = 12 + 4 * k;
 
     // Multiplicateur selon les étoiles
     const multiplier =
