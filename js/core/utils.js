@@ -46,8 +46,16 @@
     /** Format compact des nombres (12 345 -> "12.3k"). */
     fmt(n) {
       n = Math.floor(n);
+
+      const compact = (value, suffix) =>
+        parseFloat(value.toFixed(1)) + suffix;
+
+      if (n >= 10000000) return Math.floor(n / 1000000) + 'M';
+      if (n >= 1000000) return compact(n / 1000000, 'M');
+
       if (n >= 100000) return Math.floor(n / 1000) + 'k';
-      if (n >= 10000) return (n / 1000).toFixed(1) + 'k';
+      if (n >= 10000) return compact(n / 1000, 'k');
+
       return String(n);
     },
   };

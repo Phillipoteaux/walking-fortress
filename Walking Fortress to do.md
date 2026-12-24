@@ -17,10 +17,7 @@
     - bouton boutique
     - bouton "?" pour comment jouer (a mettre dans le menu de pause)
     - bouton mode difficile
-
-\- Adapter la récompense de fin de lvl en fonction du nb d etoile
-
-\- Pouvoir activer les capacités en dehors des vagues
+    
 
 **Medium priority :**
 
