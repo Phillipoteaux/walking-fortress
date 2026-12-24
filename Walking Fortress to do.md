@@ -10,8 +10,6 @@
 \- addvisuels en bas et en haut sur la page d'accueil (en cours)
     - Animer courrone
 
-\- mettre la scenery sur toute la hauteur
-
 \- Ajouter un menu sur la page carte en bas (en cours) : 
     - bouton boutique
     - bouton "?" pour comment jouer (a mettre dans le menu de pause)

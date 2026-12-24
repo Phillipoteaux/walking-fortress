@@ -322,7 +322,10 @@ body:not([data-state="battle"]) .boss-bar { display: none; }
 .btn-grp {
   display: flex;
   gap: 8px;
-  flex-wrap: inline-flex;
+  flex-wrap: nowrap;
+}
+.btn-grp .btn{
+  width: 100%;
 }
 .btn-grp .tag{
   width: 100%;

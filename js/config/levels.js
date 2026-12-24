@@ -43,8 +43,8 @@
       id: 2, name: 'Canyon rouillé', levels: [7, 8, 9],
       spawnWeights: {
         rampant: 20,
-        brute: 35,
-        cracheur: 30,
+        brute: 10,
+        cracheur: 55,
         artilleur: 15,
       },
       theme: {
@@ -56,9 +56,9 @@
       id: 3, name: 'Cratère de fer', levels: [10, 11, 12],
       spawnWeights: {
         rampant: 15,
-        brute: 35,
-        cracheur: 20,
-        artilleur: 30,
+        brute: 85,
+        cracheur: 0,
+        artilleur: 0,
       },
       theme: {
         ground: '#5b3a3a', blotA: '#6e4747', blotB: '#472c2c', deco: 'crater',
@@ -69,9 +69,9 @@
       id: 4, name: 'Toundra givrée', levels: [13, 14, 15],
       spawnWeights: {
         rampant: 10,
-        brute: 35,
+        brute: 25,
         cracheur: 25,
-        artilleur: 30,
+        artilleur: 40,
       },
       theme: {
         ground: '#c9dfea', blotA: '#dcebf3', blotB: '#b3cfdf', deco: 'frost',
@@ -155,26 +155,7 @@
      * [{ t: délai(s), type, side: 'top'|'left'|'right' }]
      * La dernière entrée de la vague 3 est le boss.
      */
-    // waveSpec(levelNo, wave) {
-    //   const k = L.monsterLevel(levelNo, wave);
-    //   const n = 20 + Math.floor(k * 0.7); // nombre de monstres
-    //   const armoredShare = Math.min(0.45, 0.12 + 0.015 * k); // les cuirassés sont plus rares
-    //   const rangedShare = 0.3;
-    //   const interval = Math.max(0.55, 1.5 - k * 0.03);   // cadence d'apparition
-    //   const spawns = [];
-    //   for (let i = 0; i < n; i++) {
-    //     const armored = Math.random() < armoredShare;
-    //     const ranged = Math.random() < rangedShare;
-    //     const type = ranged ? (armored ? 'artilleur' : 'cracheur') : (armored ? 'brute' : 'rampant');
-
-    //     //lieu d'apparition randomisé
-    //     const r = Math.random();
-    //     const side = r < 0.6 ? 'top' : r < 0.8 ? 'left' : 'right';
-    //     spawns.push({ t: i * interval + Math.random() * 0.3, type, side });
-    //   }
-    //   if (wave === L.WAVES) spawns.push({ t: n * interval + 4, type: 'boss', side: 'top' });
-    //   return { mLevel: k, spawns };
-    // },
+   
 
         /**
      * Génération des vagues selon la région.

@@ -46,7 +46,7 @@
   B.troops = {
     lancier: {
       name: 'Lancier', desc: 'Tient la ligne de front et protège la forteresse.',
-      hp: 80, dmg: 9, interval: 0.8, range: 20, speed: 52, aggro: 85, leash: 190,
+      hp: 90, dmg: 9, interval: 0.8, range: 20, speed: 52, aggro: 85, leash: 190,
       radius: 6.5, costMul: 1.0,
     },
     arbaletier: {
@@ -201,7 +201,7 @@
       </svg>`.trim(),   
       cooldown: 15, // Recharge en secondes    
       damage: 320, // Dégâts de base    
-      damagePerLevel: 40, // Dégâts supplémentaires par niveau    
+      damagePerLevel: 80, // Dégâts supplémentaires par niveau    
       radius: 65, // Rayon de l'explosion      
       upgradeCost: 125, // Coût de la première amélioration
 
@@ -275,6 +275,7 @@
 
       // Multiplicateur de ressources
       lootMultiplier: 2,
+      lootMultiplierPerLevel: 0.5,
 
       upgradeCost: 75
     }

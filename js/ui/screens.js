@@ -140,6 +140,12 @@
       }
     },
 
+
+
+
+
+
+
     /* --------------------------- Écrans --------------------------- */
     hideAll() {
       this.title.classList.add('hidden');
@@ -224,6 +230,12 @@
 
 
 
+
+
+
+
+
+
     // =====================================
     // NAVIGATION ENTRE LES PAGES DE LA CARTE
     // =====================================
@@ -278,7 +290,7 @@
     //page capacité spéciale
     showAbilities() {
       const g = this.app.game;
-      let html = '<p class="note">Une seule capacité équipée à la fois. Améliore tes capacités jusqu’au niveau 5 pour renforcer leurs effets.</p>';
+      let html = '<p class="note">Une seule capacité équipée à la fois.</p>';
       for (const type of (B.abilityOrder || [])) {
         
         // ÉTAT DE DÉBLOCAGE
@@ -295,7 +307,7 @@
         const max = B.ABILITY_MAX_LEVEL;
         const cost = lvl < max ? B.abilityUpgradeCost(type, lvl) : null;
         html += `<div class="card"><h4 class="ability-title">${a.icon || '⚙'} ${a.name} <span class="tag">Nv. ${lvl}/${max}</span></h4>
-          <p>${a.desc}</p><p class="note">Recharge : ${a.cooldown}s${a.duration ? ` · Durée : ${B.abilityStat(type, lvl, 'duration')}s` : ''}${a.damage !== undefined ? ` · Dégâts : ${B.abilityStat(type, lvl, 'damage')}` : ''}</p>
+          <p>${a.desc}</p><p class="note">Recharge : ${a.cooldown}s${a.duration ? ` · Durée : ${B.abilityStat(type, lvl, 'duration')}s` : ''}${a.damage !== undefined ? ` · Dégâts : ${B.abilityStat(type, lvl, 'damage')}` : ''}${a.lootMultiplier ? ` · Loot : ${B.abilityStat(type, lvl, 'lootMultiplier')}x` : ''}</p>
           
           ${unlocked
             ? `<div class="btn-grp"><button class="btn${equipped ? ' primary' : ''}" data-act="ability-equip" data-type="${type}">${equipped ? '✓ Équipée' : 'Équiper'}</button>`
