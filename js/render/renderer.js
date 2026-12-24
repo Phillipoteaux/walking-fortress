@@ -179,32 +179,37 @@
         if (selectedBuilding && selectedBuilding.def.range > 0) {
 
           const range = selectedBuilding.def.range;
+          // Portée minimale (ex. mortier) : zone proche où le bâtiment ne peut pas tirer
+          const minRange = selectedBuilding.def.minRange || 0;
+          const bx = selectedBuilding.x, by = selectedBuilding.y;
 
           ctx.save();
 
-          // Zone intérieure transparente
+          // Zone de tir : disque, ou couronne s'il y a une portée minimale (règle even-odd)
           ctx.fillStyle = 'rgba(255,190,80,0.10)';
-
-          // Contour doré
           ctx.strokeStyle = 'rgba(255,190,80,0.65)';
           ctx.lineWidth = 2;
-
-          // Cercle de portée
           ctx.beginPath();
-          ctx.arc(
-            selectedBuilding.x,
-            selectedBuilding.y,
-            range,
-            0,
-            Math.PI * 2
-          );
+          ctx.arc(bx, by, range, 0, Math.PI * 2);
+          if (minRange > 0) { ctx.moveTo(bx + minRange, by); ctx.arc(bx, by, minRange, 0, Math.PI * 2); }
+          ctx.fill('evenodd');
+          ctx.beginPath(); ctx.arc(bx, by, range, 0, Math.PI * 2); ctx.stroke();   // contour extérieur seul
 
-          ctx.fill();
-          ctx.stroke();
-
+          // Zone morte : rouge, bord en pointillés
+          if (minRange > 0) {
+            ctx.fillStyle = 'rgba(255,70,50,0.22)';
+            ctx.strokeStyle = 'rgba(255,100,80,0.8)';
+            ctx.setLineDash([6, 5]);
+            ctx.beginPath();
+            ctx.arc(bx, by, minRange, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
           ctx.restore();
         }
       }
+
 
       for (const p of b.puddles) S.drawPuddle(ctx, p, t);
       for (const d of b.drops) {

@@ -217,24 +217,53 @@
     }
 
     victory() {
-      // Le butin restant est récupéré automatiquement (à 50 %) + bonus de fin de niveau
-      for (const d of this.drops.slice()) this.collectDrop(d, 0.5);
-      const bonus = B.levelBonus(this.levelNo);
-      this.game.add('scrap', bonus.scrap); this.game.add('crystal', bonus.crystal);
-      this.gained.scrap += bonus.scrap; this.gained.crystal += bonus.crystal;
-      this.game.completeLevel(this.levelNo);
-      this.phase = 'victory';
-      // CALCUL DES ÉTOILES     
-      const hpRatio = Math.max( // Pourcentage de PV conservés
+      // 1. CALCUL DES ÉTOILES
+
+      // Pourcentage minimum de PV conservés
+      const hpRatio = Math.max(
         0,
         this.fortMinHp / this.fort.maxHp
       );
-      const stars = B.calculateStars( // Nombre d'étoiles obtenues
+
+      // Nombre d'étoiles obtenues
+      const stars = B.calculateStars(
         this.destroyedBuildings,
         hpRatio
       );
-      this.game.setLevelStars(this.levelNo, stars); // Enregistrer le meilleur score
-      
+
+      // Enregistrer le meilleur résultat
+      this.game.setLevelStars(this.levelNo, stars);
+
+
+      // 2. RÉCUPÉRATION DU BUTIN RESTANT
+      // Le butin au sol est récupéré à 50 %
+      for (const d of this.drops.slice()) {
+        this.collectDrop(d, 0.5);
+      }
+
+
+      // 3. RÉCOMPENSE SELON LES ÉTOILES
+      // Calculer le bonus du niveau
+      const bonus = B.levelBonus(
+        this.levelNo,
+        stars
+      );
+
+      // Ajouter les ressources
+      this.game.add('scrap', bonus.scrap);
+      this.game.add('crystal', bonus.crystal);
+
+      // Enregistrer les gains
+      this.gained.scrap += bonus.scrap;
+      this.gained.crystal += bonus.crystal;
+
+
+      // 4. PROGRESSION DU JOUEUR
+      this.game.completeLevel(this.levelNo);
+
+
+      // 5. RÉSULTAT DE LA VICTOIRE
+      this.phase = 'victory';
       this.result = {
         type: 'victory',
         gained: this.gained,
@@ -243,11 +272,11 @@
 
         // Résultat des étoiles
         stars,
-
-        // Statistiques du niveau
         destroyedBuildings: this.destroyedBuildings,
-        hpRatio,
+        hpRatio
       };
+
+      // Afficher l'écran de victoire
       this.onEnd('victory', this.result);
     }
 
@@ -959,9 +988,16 @@
     // =====================================================
 
     useAbility(x, y) {
-
-      if (this.phase !== 'wave') {
-        return { ok: false, msg: 'Lance une vague pour utiliser cette capacité' };
+      const allowedPhases = [
+        'prep',
+        'wave',
+        'intermission'
+      ];
+      if (!allowedPhases.includes(this.phase)) {
+        return {
+          ok: false,
+          msg: 'Capacité indisponible'
+        };
       }
 
       // Capacité actuellement équipée

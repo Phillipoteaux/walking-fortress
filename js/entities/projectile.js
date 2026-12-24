@@ -1,12 +1,13 @@
 /**
- * projectile.js — Projectiles (flèches, boulets, fioles d'huile, crachats, obus)
+ * projectile.js — Projectiles (flèches, boulets, obus de mortier, fioles d'huile, crachats, obus)
  * et nappes d'huile au sol.
  */
 (function (WF) {
   'use strict';
 
   /** Hauteur de l'arc de vol (purement visuel) selon le type de projectile. */
-  const ARC = { arrow: 0, ball: 38, flask: 30, acid: 10, shell: 30 };
+  const ARC = { arrow: 0, ball: 38, flask: 30, acid: 10, shell: 30, mortar: 70 };
+  // (mortar : valeur par défaut ; le mortier la remplace par `arc` calculé selon la distance)
 
   const Projectile = {
     /** opts : kind, team, x, y, (target | tx,ty), speed, dmg, splash?, puddle? */
@@ -35,6 +36,7 @@
           if (p.target && !p.target.dead) b.hurtEnemy(p.target, p.dmg);
           break;
         case 'ball':
+        case 'mortar': // obus de mortier : même explosion que le boulet, rayon et dégâts plus grands
           b.explode(p.tx, p.ty, p.splash, p.dmg);
           break;
         case 'flask':

@@ -113,8 +113,42 @@
       name: 'Rempart', desc: 'Mur très résistant qui attire les attaques ennemies.',
       hp: 720, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 1.0,
     },
+
+    // ---------------------------------------------------------------------------
+    // MORTIER — tire un obus en cloche : gros dégâts sur une large zone, mais lent,
+    // et incapable de toucher les ennemis collés à lui (portée minimale).
+    // Tous les réglages du mortier sont ici ; rien n'est codé en dur ailleurs.
+    // ---------------------------------------------------------------------------
+    mortier: {
+      name: 'Mortier', desc: 'Obus en cloche : gros dégâts sur une large zone, mais tir lent. Ne touche pas les ennemis trop proches.',
+      unlockTH: 3,        // niveau d'hôtel de ville requis pour le construire
+
+      // --- Combat ---
+      hp: 150,            // PV au niveau 1 (x B.growth par niveau)
+      dmg: 25,            // dégâts de l'explosion au niveau 1 (x B.growth par niveau) — le canon : 30
+      interval: 6.0,      // secondes entre deux tirs — le canon : 2.0
+      range: 335,         // portée maximale 
+      minRange: 80,       // portée minimale
+      splash: 35,         // rayon de l'explosion 
+
+      // --- Trajectoire de l'obus ---
+      projSpeed: 100,     // vitesse au sol (plus bas = vol plus long, donc plus facile à esquiver)
+      arcRatio: 0.55,     // hauteur de la cloche = distance parcourue x ce ratio...
+      arcMin: 40,         // ...mais jamais moins que ça
+      arcMax: 105,        // ...ni plus que ça (en unités de jeu)
+      muzzleOffset: 17,   // distance entre le centre du bâtiment et la bouche du tube (vers le haut)
+      targetMarker: true, // affiche un cercle de zone d'impact au sol pendant le vol
+
+      // --- Divers ---
+      radius: 16, buildCost: 75, costMul: 1.0,
+    },
   };
-  B.buildingOrder = ['canon', 'huile', 'rempart'];
+  B.buildingOrder = ['canon', 'rempart', 'huile', 'mortier'];
+
+  /** Un bâtiment est-il disponible à ce niveau d'hôtel de ville ? (unlockTH absent = toujours) */
+  B.buildingUnlocked = (type, th) => !!B.buildings[type] && th >= (B.buildings[type].unlockTH || 1);
+  /** Liste des bâtiments constructibles à ce niveau d'hôtel de ville (dans l'ordre d'affichage). */
+  B.availableBuildings = (th) => B.buildingOrder.filter((type) => B.buildingUnlocked(type, th));
 
   /* ---------------------------------- Ennemis ------------------------------------- */
   B.enemies = {
@@ -157,9 +191,30 @@
   B.dropValue = (kind, lvl) => (kind === 'crystal' ? 2 + Math.floor(lvl * 0.45) : 4 + Math.floor(lvl * 1.3));
 
   /** Bonus de fin de niveau. */
-  B.levelBonus = (levelNo) => {
+  // Multiplicateur selon les étoiles obtenues
+  B.STAR_REWARD_MULTIPLIERS = {
+    1: 1.0,  // 1 étoile : récompense normale
+    2: 1.25,  // 2 étoiles
+    3: 1.5,  // 3 étoiles 
+  };
+
+  // Calcule les récompenses selon le niveau et le nombre d'étoiles obtenues.
+  B.levelBonus = (levelNo, stars = 1) => {
+
+    // Récompenses de base
     const k = levelNo * 3;
-    return { scrap: 25 + 9 * k, crystal: 15 + 4 * k };
+
+    const baseScrap = 25 + 9 * k;
+    const baseCrystal = 15 + 4 * k;
+
+    // Multiplicateur selon les étoiles
+    const multiplier =
+      B.STAR_REWARD_MULTIPLIERS[stars] ?? 1;
+
+    return {
+      scrap: Math.round(baseScrap * multiplier),
+      crystal: Math.round(baseCrystal * multiplier)
+    };
   };
 
   /** Extraction passive pendant les vagues (la forteresse est posée et fore le sol). */

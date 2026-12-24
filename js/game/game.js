@@ -303,6 +303,7 @@
 
     /* ------------------------------- Bâtiments --------------------------------- */
     buildAt(i, type) {
+      if (!B.buildingUnlocked(type, this.th)) return fail('Bâtiment verrouillé');
       if (i >= this.slotCount()) return fail('Emplacement verrouillé');
       if (this.slots[i]) return fail('Emplacement occupé');
       const lvl = this.newBuildingLevel();

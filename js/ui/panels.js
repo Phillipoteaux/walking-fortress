@@ -139,6 +139,7 @@
     if (type === 'canon') h += `<span><i>Dégâts</i> ${f1(s.dmg)} (zone)</span><span><i>Portée</i> ${d.range}</span>`;
     if (type === 'huile') h += `<span><i>Brûlure</i> ${f1(s.dmg)}/${d.tick}s</span><span><i>Ralentit</i> ${Math.round(d.slow * 100)}%</span>`;
     if (type === 'rempart') h += `<span><i>Attire</i> les ennemis</span>`;
+    if (type === 'mortier') h += `<span><i>Dégâts</i> ${f1(s.dmg)} (grande zone)</span><span><i>Portée</i> ${d.minRange}–${d.range}</span>`;
     return h;
   }
 
@@ -166,12 +167,26 @@
     } else {
       const lvl = g.newBuildingLevel();
       h += `<div class="card"><h4>Construire</h4><p class="note">Nouveau bâtiment au niveau ${lvl}.</p><div class="stack">`;
+    //   for (const type of B.availableBuildings(g.th)) {
+    //     const d = B.buildings[type];
+    //     h += `<button class="btn alt" data-act="b-build" data-slot="${i}" data-type="${type}"><div class="row sp"><span>${d.name}</span>${costHtml({ scrap: B.buildCost(type, lvl) }, g)}</div></button>`;
+    //   }
+    //   h += '</div></div>';
+    // }
+
+    // Tous les bâtiments sont listés ; ceux dont l'hôtel de ville est trop bas sont grisés
+      // (classe .off) et affichent un toast au clic (action 'b-locked').
       for (const type of B.buildingOrder) {
         const d = B.buildings[type];
+        if (!B.buildingUnlocked(type, g.th)) {
+          h += `<button class="btn alt off locked" data-act="b-locked" data-type="${type}"><div class="row sp"><span>${d.name}</span><span>🔒</span></div></button>`;
+          continue;
+        }
         h += `<button class="btn alt" data-act="b-build" data-slot="${i}" data-type="${type}"><div class="row sp"><span>${d.name}</span>${costHtml({ scrap: B.buildCost(type, lvl) }, g)}</div></button>`;
       }
       h += '</div></div>';
     }
+    
     // Déplacer un bâtiment existant ici (en conservant ses niveaux)
     const others = g.slots.map((o, k) => ({ o, k })).filter((x) => x.o && x.k !== i && x.k < g.slotCount());
     if (others.length) {
@@ -240,6 +255,7 @@
         case 'troop-add': res = g.changeTroopCount(d.type, 1); break;
         case 'troop-sub': res = g.changeTroopCount(d.type, -1); break;
         case 'th-up': res = g.upgradeTH(); if (res.ok) app.toast('Hôtel de ville amélioré !'); break;
+        case 'b-locked': app.toast(`Hôtel de ville niv. ${B.buildings[d.type].unlockTH} requis`); return;
         case 'b-build': res = g.buildAt(+d.slot, d.type); break;
         case 'b-up': res = g.upgradeBuilding(+d.slot); break;
         case 'b-del': res = g.removeBuilding(+d.slot); if (res.ok) app.toast(`+${res.refund} ferraille récupérée`); break;

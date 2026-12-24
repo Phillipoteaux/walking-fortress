@@ -69,7 +69,13 @@
       // Activation : bombardement = viser le terrain, autres = effet immédiat.
       $('btn-ability').addEventListener('click', () => {
         const b = this.battle;
-        if (!b || b.phase !== 'wave' || !b.ability || !BAbility() || typeof b.useAbility !== 'function') return;
+        if (
+          !b ||
+          !['prep', 'wave', 'intermission'].includes(b.phase) ||
+          !b.ability ||
+          !BAbility() ||
+          typeof b.useAbility !== 'function'
+        ) return;
         if (b.ability.cooldown > 0) return this.toast('Capacité en recharge');
         const type = this.game.selectedAbility;
         if (type === 'cannon') {
@@ -420,8 +426,11 @@
       // Afficher l'icône
       setContent(cfg.icon);
 
-      btn.disabled =
-        b.phase !== 'wave' && !this.aimingAbility;
+      btn.disabled = ![
+        'prep',
+        'wave',
+        'intermission'
+      ].includes(b.phase);
 
       btn.setAttribute(
         'aria-label',

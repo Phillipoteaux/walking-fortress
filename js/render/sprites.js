@@ -199,8 +199,8 @@
   }
 
   /* ================================ Bâtiments ================================ */
-  // Visuels dessinés d'après les SVG par palier (1-6, 7-12, 13-18, 19-24, 25-30).
-  // Même principe que les troupes : le palier se déduit du niveau du bâtiment.
+  // Visuels dessinés d'après les SVG par palier (1-6, 7-12, 13-18, 19-24, 25-30) : rempart, canon,
+  // mortier, lance-huile. Même principe que les troupes : le palier se déduit du niveau du bâtiment.
   //
   // ÉCHELLE : sur tous les SVG de bâtiments, 88 px SVG = 40 unités de jeu. On dessine donc
   // directement en coordonnées SVG, après `svgSpace()` qui met à l'échelle et place le
@@ -296,6 +296,365 @@
     ctx.lineTo(br.flat, 43); ctx.lineTo(br.tip, 33); ctx.closePath();                       // tube
     ctx.fillStyle = '#3D4249'; ctx.fill(); ctx.strokeStyle = '#1B1E22'; ctx.lineWidth = 3.3; ctx.lineJoin = 'miter'; ctx.stroke();
     for (const bar of P.bars) { ctx.fillStyle = bar.color; ctx.fillRect(bar.x, 20.9, 6.6, 24.2); } // bagues
+  }
+
+  
+/* ---------------------------------- Mortier ---------------------------------- */
+// Designs actualisés depuis les 5 SVG (66 x 75).
+// Tube vers le haut, sans rotation.
+// Les chemins SVG sont conservés dans leurs variables respectives.
+//
+// cy        = centre du plateau
+// base      = plateau rond
+// arms      = supports latéraux
+// tube      = fût
+// muzzle    = bouche du tube
+// light     = reflet
+// bands     = bagues décoratives
+// wheelsBehind / wheels = roues
+// hub       = moyeu optionnel
+
+const MORTIER_KICK = 0.8; // Conservé pour l'animation de recul.
+
+const M_ARMS_L = 'M12.1429 33.7273L14.4286 32.4773H20L19 38.5884L17.5 39.6995V52.4773H11V36.2273L12.1429 33.7273Z';
+
+const M_ARMS_R = 'M53.8571 33.7273L51.5714 32.4773H46L47 38.5884L48.5 39.6995V52.4773H55V36.2273L53.8571 33.7273Z';
+
+const M_TUBE = 'M23.2 49.4209L19.2 39.7045L21.7 27.2045L23.2 4.20447L43.2 4.20447L44.2 27.2045L46.7 39.7045L43.2 49.4209L33.2 53.2045L23.2 49.4209Z';
+
+const M_BAND_A = 'M46 28.6918C46 31.0586 40.1797 32.9773 33 32.9773C25.8203 32.9773 20 31.0586 20 28.6918C20 26.325 25.8203 30.5964 33 30.5964C40.1797 30.5964 46 26.325 46 28.6918Z';
+
+const M_BAND_B1 = 'M48 37.6918C48 40.0586 41.2843 41.9773 33 41.9773C24.7157 41.9773 18 40.0586 18 37.6918C18 35.325 24.7157 39.5964 33 39.5964C41.2843 39.5964 48 35.325 48 37.6918Z';
+
+const M_BAND_B2 = 'M47 37.7276C47 40.2128 40.732 42.2276 33 42.2276C25.268 42.2276 19 40.2128 19 37.7276C19 35.2423 25.268 39.7275 33 39.7275C40.732 39.7275 47 35.2423 47 37.7276Z';
+
+const M_LIGHT_1 = 'M25.7338 11.1956C25.7735 10.6044 26.3157 10.1772 26.8998 10.2769L28.8816 10.6151C29.3871 10.7014 29.7455 11.1562 29.7111 11.6679L28.6662 27.2133C28.6264 27.8045 28.0843 28.2317 27.5002 28.132L25.5184 27.7938C25.0128 27.7075 24.6545 27.2527 24.6889 26.741L25.7338 11.1956Z';
+
+const M_LIGHT_2 = 'M25.7343 11.1884C25.7738 10.5998 26.3117 10.1732 26.8939 10.2686L28.8765 10.5938C29.3851 10.6772 29.747 11.1334 29.7124 11.6476L28.7431 26.0691C28.7035 26.6577 28.1657 27.0843 27.5835 26.9889L25.6009 26.6637C25.0923 26.5803 24.7304 26.1241 24.7649 25.6099L25.7343 11.1884Z';
+
+
+/* ------------------------------ Modèle de base ------------------------------ */
+
+const M_SMALL = {
+  cy: 41.5045,
+
+  armsL: M_ARMS_L,
+  armsR: M_ARMS_R,
+
+  tube: M_TUBE,
+
+  muzzle: {
+    cx: 33.2,
+    cy: 4.65,
+    rx: 11,
+    ry: 3
+  },
+
+  // Roue dessinée derrière les autres éléments.
+  wheelsBehind: [
+    { x: 35.2, y: 60.2045, r: 5.5 }
+  ],
+
+  wheels: [
+    { x: 24.2, y: 60.2045, r: 5.5 },
+    { x: 30.2, y: 53.2045, r: 5.5 },
+    { x: 50.2, y: 53.2045, r: 5.5 }
+  ]
+};
+
+
+/* ------------------------------ Paliers 1 à 30 ------------------------------ */
+
+const MORTIER_TIERS = [
+
+  /* ================================ 1 - 6 ================================ */
+  {
+    ...M_SMALL,
+
+    base: '#8A5A2B',
+    baseEdge: '#3A2310',
+
+    arms: '#3A2310',
+
+    tubeFill: '#3D3D42',
+    tubeEdge: '#444849',
+
+    muzzleEdge: '#444849',
+
+    light: '#D9D9D9',
+    lightPath: M_LIGHT_1,
+
+    bands: null
+  },
+
+
+  /* ================================ 7 - 12 =============================== */
+  {
+    ...M_SMALL,
+
+    base: '#8A5A2B',
+    baseEdge: '#3A2310',
+
+    arms: '#3A2310',
+
+    tubeFill: '#3D3D42',
+    tubeEdge: '#444849',
+
+    muzzleEdge: '#444849',
+
+    light: '#D9D9D9',
+    lightPath: M_LIGHT_2,
+
+    bands: {
+      color: '#B87333',
+      paths: [
+        M_BAND_A,
+        M_BAND_B1
+      ]
+    }
+  },
+
+
+  /* ================================ 13 - 18 ============================== */
+  {
+    ...M_SMALL,
+
+    base: '#F0C080',
+    baseEdge: '#3A2310',
+
+    arms: '#3D3D42',
+
+    tubeFill: '#B87333',
+    tubeEdge: '#4A3A2A',
+
+    muzzleEdge: '#4A3A2A',
+
+    light: '#F0C080',
+    lightPath: M_LIGHT_2,
+
+    bands: {
+      color: '#4A3A2A',
+      paths: [
+        M_BAND_A,
+        M_BAND_B2
+      ]
+    }
+  },
+
+
+  
+  /* ================================ 19 - 24 ============================== */
+  {
+    ...M_SMALL,
+
+    cy: 41.5045,
+
+    base: '#C9973F',
+    baseEdge: '#3A2310',
+
+    arms: '#3D3D42',
+
+    tubeFill: '#3D4249',
+    tubeEdge: '#1B1F26',
+
+    muzzleEdge: '#1B1F26',
+
+    light: '#D9D9D9',
+
+    lightPath: 'M25.7356 11.1689C25.7747 10.5874 26.3008 10.1623 26.8775 10.2464L28.8626 10.5355C29.3794 10.6108 29.7512 11.0711 29.7162 11.5922L28.9544 22.9248C28.9154 23.5063 28.3893 23.9313 27.8125 23.8472L25.8275 23.5581C25.3107 23.4828 24.9388 23.0225 24.9739 22.5015L25.7356 11.1689Z',
+
+    bands: {
+      color: '#F0C060',
+      paths: [
+        'M46 23.5632L46.5 27.6016L40 30.4861L32.5 31.6397L26 30.4861L19.5 28.1783L20.0579 23.4176L26 25.8708L32.5 27.0247L39.5 25.8708L46 23.5632Z',
+        'M47.4236 33.3316L47.972 37.3691L40.7672 40.2654L32.4568 41.4325L25.2574 40.2906L18.0595 37.9945L18.684 33.2326L25.2636 35.6753L32.463 36.8174L40.2195 35.651L47.4236 33.3316Z'
+      ]
+    },
+
+    wheelsBehind: [
+      { x: 35.2, y: 60.2043, r: 5.5 }
+    ],
+
+    wheels: [
+      { x: 30.2, y: 53.2043, r: 5.5 },
+      { x: 24.2, y: 60.2043, r: 5.5 },
+      { x: 50.2, y: 53.2043, r: 5.5 }
+    ]
+  },
+
+
+  /* ================================ 25 - 30 ============================== */
+  {
+    cy: 40.7614,
+
+    base: '#C9973F',
+    baseEdge: '#49301A',
+
+    arms: '#3D3D42',
+
+    armsL: 'M9.14286 32.9841L11.4286 31.7341H17L16 37.8452L14.5 38.9564V51.7341H8V35.4841L9.14286 32.9841Z',
+
+    armsR: 'M56.8571 32.9841L54.5714 31.7341H49L50 37.8452L51.5 38.9564V51.7341H58V35.4841L56.8571 32.9841Z',
+
+    tube: 'M20.6813 49.4207L15.6339 39.7043L18.7886 27.2043L20.6813 4.20435L45.9182 4.20435L47.1801 27.2043L50.3347 39.7043L45.9182 49.4207L33.2998 53.2043L20.6813 49.4207Z',
+
+    tubeFill: '#3D4249',
+    tubeEdge: '#1B1F26',
+
+    muzzle: {
+      cx: 33.2998,
+      cy: 4.6499,
+      rx: 13.8803,
+      ry: 3
+    },
+
+    muzzleEdge: '#1B1F26',
+
+    light: '#D9D9D9',
+
+    lightPath: 'M23.8824 11.1501C23.9312 10.5757 24.4553 10.1461 25.0269 10.2121L28.0499 10.5611C28.5737 10.6215 28.9472 11.079 28.9026 11.6055L27.941 22.943C27.8923 23.5174 27.3681 23.947 26.7965 23.881L23.7736 23.5321C23.2497 23.4716 22.8762 23.0141 22.9208 22.4876L23.8824 11.1501Z',
+
+    bands: {
+      color: '#F0C060',
+      paths: [
+        'M49.4514 23.563L50.0824 27.6013L41.8804 30.4859L32.4165 31.6394L24.2145 30.4859L16.0125 28.1781L16.7164 23.4173L24.2145 25.8706L32.4165 27.0244L41.2494 25.8706L49.4514 23.563Z',
+        'M51.2478 33.3316L51.9398 37.3691L42.8484 40.2654L32.362 41.4325L23.2774 40.2906L14.1949 37.9945L14.9828 33.2326L23.2853 35.6753L32.3699 36.8174L42.1573 35.651L51.2478 33.3316Z'
+      ]
+    },
+
+    wheelsBehind: [],
+
+    wheels: [
+      {
+        x: 28.3,
+        y: 57.4614,
+        r: 8,
+        hub: {
+          x: 25.5,
+          y: 54.9812,
+          r: 3.5,
+          fill: '#3D3D42'
+        }
+      },
+      {
+        x: 47.25,
+        y: 53.4812,
+        r: 8,
+        hub: {
+          x: 44.5,
+          y: 50.9812,
+          r: 3.5,
+          fill: '#3D3D42'
+        }
+      }
+    ]
+  }
+
+];
+
+
+/* ------------------------------- SVG PATH ---------------------------------- */
+
+/**
+ * Trace un chemin SVG (commandes M L H V C Z en absolu).
+ * Le découpage est mis en cache.
+ *
+ * Fonction conservée pour ne pas modifier le rendu ni les animations.
+ */
+
+const PATH_CACHE = {};
+
+function svgPath(ctx, d) {
+  let cmds = PATH_CACHE[d];
+
+  if (!cmds) {
+    cmds = PATH_CACHE[d] = [];
+
+    const tk = d.match(/[MLHVCZ]|-?\d*\.?\d+/g);
+
+    let i = 0;
+    let x = 0;
+    let y = 0;
+    let cmd = '';
+
+    const num = () => parseFloat(tk[i++]);
+
+    while (i < tk.length) {
+
+      if (/[A-Z]/.test(tk[i])) {
+        cmd = tk[i++];
+      }
+
+      if (cmd === 'M') {
+        x = num();
+        y = num();
+
+        cmds.push(['moveTo', x, y]);
+
+        cmd = 'L';
+
+      } else if (cmd === 'L') {
+        x = num();
+        y = num();
+
+        cmds.push(['lineTo', x, y]);
+
+      } else if (cmd === 'H') {
+        x = num();
+
+        cmds.push(['lineTo', x, y]);
+
+      } else if (cmd === 'V') {
+        y = num();
+
+        cmds.push(['lineTo', x, y]);
+
+      } else if (cmd === 'C') {
+        const a = [
+          num(), num(),
+          num(), num(),
+          num(), num()
+        ];
+
+        x = a[4];
+        y = a[5];
+
+        cmds.push(['bezierCurveTo', ...a]);
+
+      } else if (cmd === 'Z') {
+        cmds.push(['closePath']);
+      }
+    }
+  }
+
+  ctx.beginPath();
+
+  for (const c of cmds) {
+    ctx[c[0]](...c.slice(1));
+  }
+}
+
+  const fillPath = (ctx, d, fill) => { svgPath(ctx, d); ctx.fillStyle = fill; ctx.fill(); };
+
+  /** Mortier : plateau, supports et roues fixes ; le tube (avec bagues et reflet) recule au tir. */
+  function drawMortier(ctx, b, kick) {
+    const P = MORTIER_TIERS[buildingTier(b)];
+    svgSpace(ctx, 33, P.cy);
+    disc(ctx, 33, P.cy, 30.8, P.base, P.baseEdge, 4.4);                                     // plateau
+    for (const w of P.wheelsBehind) disc(ctx, w.x, w.y, w.r, '#000');                       // roue cachée par le tube
+    fillPath(ctx, P.armsL, P.arms); fillPath(ctx, P.armsR, P.arms);                         // supports
+    ctx.save(); ctx.translate(0, kick * MORTIER_KICK / BUILDING_SCALE);                     // recul (unités de jeu -> SVG)
+    svgPath(ctx, P.tube); ctx.fillStyle = P.tubeFill; ctx.fill();                           // tube
+    ctx.strokeStyle = P.tubeEdge; ctx.lineWidth = 3.3; ctx.lineJoin = 'miter'; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(P.muzzle.cx, P.muzzle.cy, P.muzzle.rx, P.muzzle.ry, 0, 0, TAU); // bouche
+    ctx.fillStyle = '#000'; ctx.fill(); ctx.strokeStyle = P.muzzleEdge; ctx.stroke();
+    fillPath(ctx, P.lightPath, P.light);                                                    // reflet
+    if (P.bands) for (const d of P.bands.paths) fillPath(ctx, d, P.bands.color);            // bagues de cuivre
+    ctx.restore();
+    for (const w of P.wheels) {                                                             // roues
+      disc(ctx, w.x, w.y, w.r, '#000');
+      if (w.hub) disc(ctx, w.hub.x, w.hub.y, w.hub.r, w.hub.fill);
+    }
   }
 
   /* -------------------------------- Lance-huile -------------------------------- */
@@ -400,6 +759,10 @@
       drawCanon(ctx, b, kick);
       ctx.restore(); ctx.save();
       if (b.recoil > 0.12) circle(ctx, Math.cos(b.aim) * 24, Math.sin(b.aim) * 24, 6, 'rgba(255,200,80,.8)'); // flamme de bouche
+    } else if (b.type === 'mortier') {
+      drawMortier(ctx, b, kick);
+      ctx.restore(); ctx.save();
+      if (b.recoil > 0.12) circle(ctx, 0, -(b.def.muzzleOffset || 17), 7, 'rgba(255,200,80,.8)'); // flamme de bouche
     } else if (b.type === 'huile') drawHuile(ctx, b);
     else drawRempart(ctx, b, fc);
     ctx.restore();
@@ -443,6 +806,17 @@
         ctx.strokeStyle = '#f2e6c8'; ctx.lineWidth = 1.6; ctx.beginPath();
         ctx.moveTo(x - Math.cos(p.ang) * 8, y - Math.sin(p.ang) * 8); ctx.lineTo(x, y); ctx.stroke(); break;
       case 'ball': circle(ctx, x, y, 3.8, '#2b2f35', '#9aa3ab', 1); break;
+      case 'mortar': { // obus en cloche : plus gros au sommet de la trajectoire, zone d'impact au sol
+        if (p.marker) {
+          ctx.save(); ctx.fillStyle = `rgba(255,90,60,${0.05 + 0.1 * p.prog})`;
+          ctx.strokeStyle = `rgba(255,120,70,${0.25 + 0.4 * p.prog})`; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.arc(p.tx, p.ty, p.splash, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore();
+        }
+        const s = 1 + 0.5 * Math.sin(p.prog * Math.PI);
+        circle(ctx, x, y, 4.6 * s, '#2b2f35', '#9aa3ab', 1.2);
+        circle(ctx, x - 1.4 * s, y - 1.4 * s, 1.3 * s, 'rgba(255,255,255,.35)');           // reflet
+        circle(ctx, x + Math.cos(p.ang + Math.PI) * 4.5, y + Math.sin(p.ang + Math.PI) * 4.5 - 2, 1.4, '#ffb347'); // mèche
+        break; }
       case 'flask': circle(ctx, x, y, 3.2, '#4a2c14', '#d9a05a', 1); break;
       case 'acid': circle(ctx, x, y, 3, '#b6e04a', '#5d8a14', 1); break;
       default: circle(ctx, x, y, 3.6, '#ffb347', '#7a3a0a', 1);

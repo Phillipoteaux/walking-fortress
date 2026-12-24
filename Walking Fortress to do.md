@@ -9,6 +9,9 @@
 
 \- addvisuels en bas et en haut sur la page d'accueil (en cours)
     - Animer courrone
+    - Animer nuage
+
+\- revoir logique entre les biomes
 
 \- Ajouter un menu sur la page carte en bas (en cours) : 
     - bouton boutique
@@ -16,6 +19,8 @@
     - bouton mode difficile
 
 \- Adapter la récompense de fin de lvl en fonction du nb d etoile
+
+\- Pouvoir activer les capacités en dehors des vagues
 
 **Medium priority :**
 
@@ -32,13 +37,11 @@
 
 \- supprimer le bouton troupes de la carte (remplacer par mode de jeux)
 
-\- add système d'étoile basé sur le nombre de dégat pris / bat perdu
-
 \- modif projectile en fonction du niveau de troupes et batiments
 
 \- Add evenement selon les terrain
 
-\- Add mortier (bat), bombeur volant (unité), nouveau monstre et mécanique
+\- Add bombeur volant (unité), nouveau monstre et mécanique
 
 **Low priority :**
 
