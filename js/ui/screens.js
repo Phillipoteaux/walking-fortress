@@ -163,7 +163,7 @@
       this.hideAll(); this.app.setState('title');
       const started = this.app.game.unlocked > 1 || Object.keys(this.app.game.completed).length;
       this.title.innerHTML = `
-        <img src="visuels/scene-top.png" class="scene-top">
+        <img src="visuels/scene-top.svg" class="scene-top">
           <div class="logo"><h1>WALKING<br><span>FORTRESS</span></h1><small>OSCAR · STUDIO</small></div> 
         <div class="title-btns">
           <button class="btn primary" data-act="map">${started ? 'Continuer' : 'Jouer'}</button>

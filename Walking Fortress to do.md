@@ -17,13 +17,11 @@
     - bouton boutique
     - bouton "?" pour comment jouer (a mettre dans le menu de pause)
     - bouton mode difficile
-    
+
 
 **Medium priority :**
 
 \- Add un système de réparation des bat avec du scrap ou de réaparition de troupe avec du crystal PENDANT les vagues
-
-\- gérer la casse quand on a trop d'argent => limiter l'affichage a 9999 puis 10k au dessus
 
 \- réfléchir à un mode "hardcore" :
     - on ne peut perdre qu'une seule fois la forteresse sinon on recommence tout 
