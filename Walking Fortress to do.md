@@ -7,11 +7,15 @@
 
 \- optimisation performance (en cours)
 
-\- addvisuels en bas et en haut sur la page d'accueil (en cours)
-    - Animer courrone
-    - Animer nuage
-
 \- revoir logique entre les biomes
+
+\- augmenter la taille d'affichage des crit
+
+\- les bomber :
+    - Plus d'effet d'explosion
+    - Plus de degat aux armures
+    - Revient au poste apres chaque tir
+    - il lache le meme projectile que les lance huile
 
 \- Ajouter un menu sur la page carte en bas (en cours) : 
     - bouton boutique
@@ -20,6 +24,10 @@
 
 
 **Medium priority :**
+
+\- add 5nv de capacité
+
+\- add une troupe ou batiments qui fait bcp de crit
 
 \- Add un système de réparation des bat avec du scrap ou de réaparition de troupe avec du crystal PENDANT les vagues
 
@@ -37,6 +45,10 @@
 \- Add evenement selon les terrain
 
 \- Add bombeur volant (unité), nouveau monstre et mécanique
+
+\- nouveau boss type sorciere qui fait spawn plein d'unité faible
+
+\- le rempart devient un nouvel element du jeu qui se tient devant chaque build et non plus un build a part entière
 
 **Low priority :**
 

@@ -33,7 +33,19 @@
         const s = Math.hypot(o.x - e.x, o.y - e.y) - o.r - bonus;
         if (s < bestScore) { bestScore = s; best = o; }
       };
-      for (const t of b.troops) if (!t.dead) test(t, 0);
+      for (const t of b.troops) {
+        if (t.dead) continue;
+
+        // Les ennemis de mêlée ignorent les troupes volantes
+        if (
+          t.def.flying &&
+          e.def.kind !== 'ranged'
+        ) {
+          continue;
+        }
+
+        test(t, 0);
+      }
       for (const bd of b.buildings) if (!bd.disabled) test(bd, bd.type === 'rempart' ? bd.def.taunt : 0);
       test(b.fort, 0);
       return best;
@@ -45,6 +57,13 @@
       if (e.atk > 0) e.atk -= dt;
       if (e.slow > 0) { e.slow -= dt; if (e.slow <= 0) e.slowF = 1; }
       e.cd -= dt;
+
+      if (
+        e.target?.def?.flying &&
+        e.def.kind !== 'ranged'
+      ) {
+        e.target = null;
+      }
 
       // Ciblage (réévalué régulièrement ou si la cible n'est plus valide)
       e.retarget -= dt;

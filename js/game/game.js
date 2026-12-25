@@ -100,8 +100,8 @@
     constructor(data) {
       this.stock = { scrap: B.START.scrap, crystal: B.START.crystal };
       this.th = 1;                                              // niveau de l'hôtel de ville (1..3)
-      this.troopCounts = { lancier: 1, arbaletier: 0, recolteur: 1 };
-      this.troopLevels = { lancier: 1, arbaletier: 1, recolteur: 1 };
+      this.troopCounts = { lancier: 1, arbaletier: 0, recolteur: 1, bombardier: 0, };
+      this.troopLevels = { lancier: 1, arbaletier: 1, recolteur: 1, bombardier: 1, };
       // 7 emplacements max ; chacun vaut null ou { id, type, level, spent }
       this.slots = [null, null, null, null, null, null, null];
       this.nextId = 1;
@@ -109,6 +109,12 @@
       this.completed = {};                                      // niveaux terminés
       this.levelStars = {};
       this.settings = { autoCollect: true };
+
+      // Ajouter automatiquement les nouveaux types de troupes
+      for (const type of B.troopOrder) {
+        this.troopCounts[type] ??= 0;
+        this.troopLevels[type] ??= 1;
+      }
 
 
 
@@ -131,6 +137,27 @@
 
       if (data) Object.assign(this, JSON.parse(JSON.stringify(data)));
       else this.slots[0] = { id: this.nextId++, type: 'canon', level: 1, spent: 0 }; // canon offert
+
+      // Initialiser les objets s'ils sont absents
+      this.troopCounts ||= {};
+      this.troopLevels ||= {};
+
+      // Ajouter automatiquement les nouveaux types de troupes
+      for (const type of B.troopOrder) {
+
+        // Effectif par défaut : 0
+        if (!Number.isFinite(this.troopCounts[type])) {
+          this.troopCounts[type] = 0;
+        }
+
+        // Niveau par défaut : 1
+        if (
+          !Number.isFinite(this.troopLevels[type]) ||
+          this.troopLevels[type] < 1
+        ) {
+          this.troopLevels[type] = 1;
+        }
+      }
 
       this.abilityLevels = {
         cannon: 1,
@@ -204,7 +231,13 @@
     capacity() { return B.TH.capacity[this.th - 1]; }
     maxUnitLevel() { return B.TH.maxUnitLevel[this.th - 1]; }
     fortHp() { return B.TH.hp[this.th - 1]; }
-    usedCapacity() { return this.troopCounts.lancier + this.troopCounts.arbaletier + this.troopCounts.recolteur; }
+    usedCapacity() {
+
+      // Additionne les effectifs de toutes les troupes déclarées dans balance.js.
+      return B.troopOrder.reduce((total, type) => {
+        return total + (this.troopCounts[type] || 0);
+      }, 0);
+    }
 
     canAfford(cost) {
       return this.stock.scrap >= (cost.scrap || 0) && this.stock.crystal >= (cost.crystal || 0);
@@ -242,6 +275,14 @@
     }
 
     const lvl = this.troopLevels[type];
+
+
+    // Vérifier le déblocage de la troupe
+    if (!B.troopUnlocked(type, this.th)) {
+      return fail(
+        `Cette troupe se débloque au TH niveau ${B.troops[type].unlockTH}`
+      );
+    }
 
     // =====================================
     // RECRUTEMENT

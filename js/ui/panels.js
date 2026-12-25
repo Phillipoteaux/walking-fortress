@@ -37,6 +37,19 @@
     for (const type of B.troopOrder) {
 
       const d = B.troops[type];
+
+      // =====================================
+      // DÉBLOCAGE DES TROUPES
+      // =====================================
+
+      // Niveau de forteresse nécessaire
+      // 1 par défaut pour les troupes classiques
+      // 5 pour le Bombardier
+      const unlockTH = d.unlockTH || 1;
+
+      // Vérifier si la troupe est débloquée
+      const unlocked = g.th >= unlockTH;
+
       const lvl = g.troopLevels[type];
       const s = B.troopStats(type, lvl);
 
@@ -49,8 +62,11 @@
       const recruitCost = B.troopRecruitCost(type, lvl);
       const refund = B.troopRefund(type, lvl);
 
-      // Vérification des conditions
-      const canRecruit = used < cap && g.stock.crystal >= recruitCost;
+      // Recrutement autorisé uniquement si la troupe est débloquée
+      const canRecruit =
+        unlocked &&
+        used < cap &&
+        g.stock.crystal >= recruitCost;
       // Un récolteur doit toujours être conservé
       const canRemove =
         g.troopCounts[type] > 0 &&
@@ -74,39 +90,49 @@
         <div class="row sp">
           <h4>${d.name}<span class="tag">Niv. ${lvl}/${maxLvl}</span></h4>
         </div>
+
         <p>${d.desc}</p>
-        <div class="stats">${stats}</div>
-        <div class="row sp">
-          <div class="stepper">
 
-            <!-- SUPPRESSION / REMBOURSEMENT -->
-            <button class="btn alt${canRemove ? '' : ' off'}"
-              data-act="troop-sub"
-              data-type="${type}"
-              title="Remboursement : ${refund} cristaux">
-              <small>+ ${U.fmt(refund)} ${ico('crystal')}</small>
+        ${!unlocked
+          ? `<span class="tag solo">🔒 Hôtel de ville niv. ${unlockTH}</span>`
+          : ''
+        }
+        
+        ${unlocked ? `
+          <div class="stats">${stats}</div>
+          
+          <div class="row sp">
+            <div class="stepper">
+              <!-- SUPPRESSION / REMBOURSEMENT -->
+              <button class="btn alt${canRemove ? '' : ' off'}"
+                data-act="troop-sub"
+                data-type="${type}"
+                title="Remboursement : ${refund} cristaux"
+                ${canRemove ? '' : 'disabled'}>
+                <small>+ ${U.fmt(refund)} ${ico('crystal')}</small>
+              </button>
+
+              <!-- EFFECTIF ACTUEL -->
+              <span>${g.troopCounts[type]}</span>
+
+              <!-- RECRUTEMENT / PRIX -->
+              <button class="btn alt${canRecruit ? '' : ' off'}"
+                data-act="troop-add"
+                data-type="${type}"
+                title="Recrutement : ${recruitCost} cristaux"
+                ${canRecruit ? '' : 'disabled'}>
+                <small>${U.fmt(recruitCost)} ${ico('crystal')}</small>
+              </button>
+            </div>
+
+            <!-- AMÉLIORATION -->
+            <button class="btn${atMax ? ' off' : ''}"
+              data-act="troop-up"
+              data-type="${type}">
+              ${atMax ? 'Niveau max' : `<img src="visuels/upgrade.svg" class="btn-icon"> ${costHtml(cost, g)}`}
             </button>
-
-            <!-- EFFECTIF ACTUEL -->
-            <span>${g.troopCounts[type]}</span>
-
-            <!-- RECRUTEMENT / PRIX -->
-            <button class="btn alt${canRecruit ? '' : ' off'}"
-              data-act="troop-add"
-              data-type="${type}"
-              title="Recrutement : ${recruitCost} cristaux">
-              <small>${U.fmt(recruitCost)} ${ico('crystal')}</small>
-            </button>
-          </div>
-
-          <!-- AMÉLIORATION -->
-          <button class="btn${atMax ? ' off' : ''}"
-            data-act="troop-up"
-            data-type="${type}">
-            ${atMax ? 'Niveau max' : `<img src="visuels/upgrade.svg" class="btn-icon"> ${costHtml(cost, g)}`}
-          </button>
-
-        </div>
+          </div>` : ''
+        }
       </div>`;
     }
 
@@ -161,7 +187,9 @@
         <div class="stats">${buildingStats(s.type, s.level)}</div>
         <div class="grid2">
         <button class="btn danger${canDeleteCannon ? '' : ' off'}"
-        data-act="b-del" data-slot="${i}"><img src="visuels/Delete.svg" class="btn-icon"> <span class="cost">+ ${Math.floor(s.spent * B.REFUND_RATIO)} ${ico('scrap')}</span></button>  
+          data-act="b-del"
+          data-slot="${i}"
+          ${canDeleteCannon ? '' : 'disabled'}><img src="visuels/Delete.svg" class="btn-icon"> <span class="cost">+ ${Math.floor(s.spent * B.REFUND_RATIO)} ${ico('scrap')}</span></button>  
         <button class="btn${atMax ? ' off' : ''}" data-act="b-up" data-slot="${i}">${atMax ? 'Niveau max' : `<img src="visuels/upgrade.svg" class="btn-icon"> ${costHtml(cost, g)}`}</button>
         </div></div>`;
     } else {

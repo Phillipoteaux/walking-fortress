@@ -326,14 +326,76 @@
     // page troupes
     // Même présentation des coûts que les autres panneaux.
     showMapTroops() {
+
       const g = this.app.game;
+
       let html = '<p class="note">Améliore tes troupes pour augmenter leurs statistiques et renforcer ta garnison.</p>';
+
       for (const type of B.troopOrder) {
-        const lvl = g.troopLevels[type], max = g.maxUnitLevel();
-        const cost = lvl < max ? B.troopUpgradeCost(type, lvl) : null;
-        html += `<div class="card"><h4>${B.troops[type].name} <span class="tag">Nv. ${lvl}/${max}</span></h4>
-          ${cost ? `<button class="btn block" data-act="maptroop-up" data-type="${type}">Améliorer ${costHtmlAbility(cost, g)}</button>` : '<p class="note">Niveau maximum</p>'}</div>`;
+
+        // =====================================
+        // INFORMATIONS DE LA TROUPE
+        // =====================================
+
+        const troop = B.troops[type];
+
+        // Niveau actuel de la troupe
+        const lvl = g.troopLevels[type] || 1;
+
+        // Niveau maximum autorisé par la forteresse
+        const max = g.maxUnitLevel();
+
+        // Niveau de forteresse nécessaire
+        // 1 par défaut pour les troupes classiques
+        // 5 pour le bombardier
+        const unlockTH = troop.unlockTH || 1;
+
+        // Vérifier si la troupe est débloquée
+        const unlocked = g.th >= unlockTH;
+
+        // Prix de l'amélioration
+        const cost = unlocked && lvl < max
+          ? B.troopUpgradeCost(type, lvl)
+          : null;
+
+        // =====================================
+        // AFFICHAGE DE LA CARTE
+        // =====================================
+
+        html += `<div class="card${unlocked ? '' : ' troop-locked'}">
+
+          <h4>
+            ${troop.name}
+            <span class="tag">Nv. ${lvl}/${max}</span>
+          </h4>
+
+          <p>${troop.desc}</p>
+
+          ${
+            !unlocked
+
+              // TROUPE VERROUILLÉE
+              ? `<span class="tag solo">
+                   🔒 Hôtel de ville niv. ${unlockTH}
+                 </span>`
+
+              // TROUPE DÉBLOQUÉE ET AMÉLIORABLE
+              : cost
+
+                ? `<button
+                     class="btn block"
+                     data-act="maptroop-up"
+                     data-type="${type}">
+                     Améliorer ${costHtmlAbility(cost, g)}
+                   </button>`
+
+                // TROUPE AU NIVEAU MAXIMUM
+                : `<p class="note">Niveau maximum</p>`
+          }
+
+        </div>`;
       }
+
       this.openMapPage(
         'troops',
         'Troupes',

@@ -23,8 +23,8 @@
 
   };
 
-  /** Multiplicateur de stats (PV, dégâts) pour un niveau donné : +12 % du niveau 1 par niveau. */
-  B.growth = (lvl) => 1 + 0.12 * (lvl - 1);
+  /** Multiplicateur de stats (PV, dégâts) pour un niveau donné : +15 % du niveau 1 par niveau. */
+  B.growth = (lvl) => 1 + 0.15 * (lvl - 1);
 
   /* ------------------------- Hôtel de ville / forteresse ------------------------- */
   B.TH = {
@@ -45,21 +45,87 @@
   /* --------------------------------- Troupes ------------------------------------- */
   B.troops = {
     lancier: {
-      name: 'Lancier', desc: 'Tient la ligne de front et protège la forteresse.',
+      name: 'Lancier', 
+      desc: 'Tient la ligne de front et protège la forteresse.',
       hp: 90, dmg: 9, interval: 0.8, range: 20, speed: 52, aggro: 85, leash: 190,
-      radius: 6.5, costMul: 1.0,
+      radius: 6.5, costMul: 1.2,
     },
     arbaletier: {
-      name: 'Arbalétier', desc: 'Tire à distance.',
+      name: 'Arbalétier', 
+      desc: 'Tire à distance.',
       hp: 42, dmg: 13, interval: 1.1, range: 145, speed: 60, projSpeed: 320,
-      radius: 6, costMul: 1.0,
+      radius: 6, costMul: 1.2,
     },
     recolteur: {
-      name: 'Récolteur', desc: 'Ramasse le butin laissé au sol par les monstres.',
-      hp: 38, dmg: 0, speed: 220, radius: 6, costMul: 0.8,
+      name: 'Récolteur', 
+      desc: 'Ramasse le butin laissé au sol par les monstres.',
+      hp: 38, dmg: 0, speed: 220, radius: 6, costMul: 1.2,
+    },
+    bombardier: {
+      name: 'Bombardier',
+      desc: 'Troupe volante qui largue des bombes.',
+      hp: 65,             // PV au niveau 1
+      dmg: 30,            // Dégâts de base d'une bombe
+      radius: 9,          // Rayon de collision de la troupe
+      speed: 95,          // Vitesse de déplacement
+      interval: 2.5,      // Secondes entre deux largages
+      range: 430,         // Distance maximale de recherche d'ennemis
+      splash: 38,         // Rayon des dégâts de zone
+
+      // DÉPLACEMENT AÉRIEN =================
+      flyHeight: 18,      // Hauteur visuelle au-dessus du sol
+      attackDistance: 20, // Distance minimale avant largage
+      returnDistance: 5,  // Distance considérée comme un retour au poste
+
+      // BOMBES =============================
+      bombSpeed: 135,     // Vitesse du projectile
+      bombRadius: 5,      // Taille visuelle de la bombe
+      bombArc: 22,        // Hauteur de la trajectoire
+      impactParticles: 20,// Particules à l'explosion
+      impactSparks: 4,       // Nombre de groupes d'étincelles
+      impactRings: 2,        // Ondes de choc
+      impactShake: 0.25,     // Tremblement de l'écran
+
+      // // ANIMATIONS =========================
+      // wingTrailCount: 30,  // Nombre de traits derrière chaque aile
+      // wingTrailLength: 14,// Longueur des traits
+      // wingTrailAlpha: 0.55,// Transparence des traits
+
+      //fil d'air des ailes
+      wingParticleInterval: 0.01, // Fréquence d'apparition
+      wingParticleLifetime: 0.65, // Durée de vie
+      wingParticleSize: 0.8,      // Taille initiale
+      wingParticleGrowth: 1.2,    // Grossissement
+      wingParticleAlpha: 0.1,    // Opacité
+      wingParticleOffset: 12,    // Distance entre le centre et chaque aile
+      wingParticleDrift: 8,      // Dérive vers l'arrière
+      wingParticleMax: 60,       // Nombre maximum de particules
+
+      // fumee centrale
+      smokeUnlockLevel: 25,
+      smokeSpawnInterval: 0.035, // Délai entre deux particules
+      smokeLifetime: 1.2,       // Durée de vie en secondes
+      smokeStartSize: 2,        // Taille initiale
+      smokeGrowth: 5,           // Agrandissement progressif
+      smokeAlpha: 0.55,         // Opacité initiale
+      smokeDrift: 12,           // Vitesse de dérive
+      smokeSpread: 5,           // Dispersion aléatoire
+
+      unlockTH: 4,
+      costMul: 1.2,
+      flying: true, // Troupe aérienne
     },
   };
-  B.troopOrder = ['lancier', 'arbaletier', 'recolteur'];
+  B.troopOrder = ['lancier', 'arbaletier', 'recolteur', 'bombardier'];
+
+  // Vérifie si une troupe est débloquée
+  B.troopUnlocked = (type, th) => {
+    const troop = B.troops[type];
+
+    if (!troop) return false;
+
+    return th >= (troop.unlockTH || 1);
+  };
 
 
 
@@ -70,6 +136,7 @@
     recolteur: 5,     // Récolteur
     lancier: 15,      // Lancier
     arbaletier: 25,   // Arbalétrier
+    bombardier: 40, 
   };
 
   // Augmentation du prix à chaque niveau
@@ -102,16 +169,16 @@
     canon: {
       name: 'Canon', desc: 'Gros dégâts à distance.',
       hp: 190, dmg: 30, interval: 2.0, range: 185, splash: 26, radius: 16,
-      buildCost: 45, costMul: 1.0,
+      buildCost: 45, costMul: 1.2,
     },
     huile: {
       name: 'Lance-huile', desc: 'Nappe d\u2019huile brûlante : dégâts continus (ignore l\u2019armure) et ralentit.',
       hp: 160, dmg: 10, tick: 0.5, duration: 3, interval: 2.6, range: 125, puddle: 34, slow: 0.45,
-      radius: 36, buildCost: 60, costMul: 1.0,
+      radius: 36, buildCost: 60, costMul: 1.2,
     },
     rempart: {
       name: 'Rempart', desc: 'Mur très résistant qui attire les attaques ennemies.',
-      hp: 720, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 1.0,
+      hp: 720, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 1.2,
     },
 
     // ---------------------------------------------------------------------------
@@ -140,7 +207,7 @@
       targetMarker: true, // affiche un cercle de zone d'impact au sol pendant le vol
 
       // --- Divers ---
-      radius: 16, buildCost: 75, costMul: 1.0,
+      radius: 16, buildCost: 75, costMul: 1.2,
     },
   };
   B.buildingOrder = ['canon', 'rempart', 'huile', 'mortier'];
@@ -245,20 +312,14 @@
     cannon: {
       name: 'Bombardement',
       unlockTH: 5, // Débloqué au TH niveau 5
-      desc: 'Tir de canon infligeant de lourds dégâts.',
-      icon: `<svg class="ability-icon" viewBox="0 0 70 70" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M42.3571 23.3928C42.3571 15.3571 45.0357 9.99995 50.3928 10.8928C53.9643 11.7857 55.75 10.8928 57.5357 8.21423" stroke-width="8" stroke-linecap="round" stroke="#463321"/>
-      <path d="M42.3571 23.3928C42.3571 15.3571 45.0357 9.99995 50.3928 10.8928C53.9643 11.7857 55.75 10.8928 57.5357 8.21423" stroke-width="3" stroke-linecap="round" stroke="#C59A51"/>
-      <path d="M34.3214 15.3572C36.1071 15.3572 37 15.3572 38.7857 15.8036L40.5714 12.6786L47.7143 15.3572L46.375 19.8214C55.75 24.7322 61.1071 32.3214 61.1071 41.25C61.1071 55.5357 49.5 66.25 34.3214 66.25C19.1428 66.25 7.53571 55.5357 7.53571 41.25C7.53571 26.9643 19.1428 15.3572 34.3214 15.3572Z" fill="#41454A" stroke-width="4" stroke-linejoin="round" stroke="#42301F"/>
-      <path d="M13.7857 52.8572C19.1428 57.3215 25.3928 60 33.4286 60C45.9286 60 55.75 51.9643 59.3214 40.3572C60.2143 53.75 48.6071 64.4643 34.3214 64.4643C25.3928 64.4643 18.25 60 13.7857 52.8572Z" fill="#303338"/>
-      <path d="M17.3572 32.3215C18.25 28.75 21.8214 25.1786 25.3929 24.2857C28.0714 23.3929 29.8572 26.0715 28.0714 27.8572C25.3929 29.6429 22.7143 31.4286 20.9286 34.1072C19.1429 35.8929 16.4643 35 17.3572 32.3215Z" fill="#78828A"/>
-      <path d="M59.3214 2.85718L60.6607 5.98218L63.7857 7.32146L60.6607 8.66075L59.3214 11.7857L57.9821 8.66075L54.8571 7.32146L57.9821 5.98218L59.3214 2.85718Z" fill="#E7AC48" stroke-width="2" stroke-linejoin="round" stroke="#463321"/>
-      </svg>`.trim(),   
-      cooldown: 15, // Recharge en secondes    
+      desc: 'Tir de canon infligeant de lourds dégâts (x2 sur les boss).',
+      icon: `<img src="visuels/Bombardement.png" class="ability-icon">`.trim(),   
+      cooldown: 10, // Recharge en secondes    
       damage: 320, // Dégâts de base    
       damagePerLevel: 80, // Dégâts supplémentaires par niveau    
       radius: 65, // Rayon de l'explosion      
-      upgradeCost: 125, // Coût de la première amélioration
+      upgradeCost: 120, // Coût de la première amélioration
+      bossDamageMultiplier: 2, //degat x2 sur les boss
 
       projectileSpeed: 240,  // Vitesse du boulet
       projectileRadius: 11,  // Taille du boulet
@@ -274,10 +335,7 @@
       name: 'Surchauffe',
       unlockTH: 1, // Disponible dès le départ
       desc: 'Cadence de tir des batiments X2',
-      icon: `<svg class="ability-icon" viewBox="0 0 66 66" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M40.1428 2.64282C33 11.5714 32.1071 19.6071 37.4643 27.6428C40.1428 31.2143 41.9286 33.8928 41.9286 37.4642C47.2857 34.7857 49.0714 29.4285 48.1786 24.0714C53.5357 30.3214 57.5536 37.4642 57.5536 44.6071C57.5536 56.2142 48.1786 63.3571 33 63.3571C17.8214 63.3571 8.44641 56.2142 8.44641 44.6071C8.44641 36.5714 13.3571 31.2143 18.7143 24.9643C25.8571 16.9285 25.8571 7.99997 40.1428 2.64282Z" fill="#E18530" stroke-width="3.3" stroke-linejoin="round" stroke="#382310"/>
-      <path d="M31.2142 34.7856C30.3214 41.9285 41.0357 45.4999 41.0357 51.7499C41.0357 56.2142 37.4642 58.8928 32.1071 58.8928C26.75 58.8928 23.1785 56.2142 23.1785 51.7499C23.1785 45.4999 28.5357 42.8214 31.2142 34.7856Z" fill="#F0C060"/>
-      </svg>`.trim(),
+      icon: `<img src="visuels/Overide.png" class="ability-icon">`.trim(),
 
       cooldown: 20,
 
@@ -293,35 +351,14 @@
       // Multiplicateur de fumée
       smokeMultiplier: 3,
 
-      upgradeCost: 50
+      upgradeCost: 60
     },
 
     harvest: {
       name: 'Méga récolte',
       unlockTH: 3, // Débloqué au TH niveau 3
-      desc: 'Ressources rapportées doublées',
-      icon: `<svg class="ability-icon" viewBox="0 0 79 78" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-      <path d="M23.769 25.6663L50.841 8.42655L62.4602 35.8321L48.285 64.3947L32.4507 68.6399L14.1905 62.9781L23.769 25.6663Z" fill="#228BD5"/>
-      <path d="M23.769 25.6663L22.6936 23.9751C22.2673 24.2465 21.9602 24.6703 21.8343 25.1609L23.769 25.6663ZM50.841 8.42655L52.6791 7.64884C52.449 7.10615 51.9926 6.69167 51.4313 6.51567C50.87 6.33968 50.2607 6.42002 49.7656 6.73532L50.841 8.42655ZM62.4602 35.8321L64.2494 36.729C64.5091 36.2057 64.527 35.5938 64.2983 35.0544L62.4602 35.8321ZM48.285 64.3947L48.8075 66.3292C49.359 66.1813 49.82 65.8036 50.0742 65.2916L48.285 64.3947ZM32.4507 68.6399L31.8665 70.5527C32.2263 70.6643 32.6099 70.6718 32.9731 70.5744L32.4507 68.6399ZM14.1905 62.9781L12.2558 62.4727C11.9898 63.5088 12.5848 64.5741 13.6063 64.8909L14.1905 62.9781ZM23.769 25.6663L24.8444 27.3576L51.9164 10.1178L50.841 8.42655L49.7656 6.73532L22.6936 23.9751L23.769 25.6663ZM50.841 8.42655L49.0029 9.20426L60.6222 36.6098L62.4602 35.8321L64.2983 35.0544L52.6791 7.64884L50.841 8.42655ZM62.4602 35.8321L60.6711 34.9352L46.4959 63.4978L48.285 64.3947L50.0742 65.2916L64.2494 36.729L62.4602 35.8321ZM48.285 64.3947L47.7626 62.4602L31.9282 66.7054L32.4507 68.6399L32.9731 70.5744L48.8075 66.3292L48.285 64.3947ZM32.4507 68.6399L33.0349 66.7272L14.7747 61.0653L14.1905 62.9781L13.6063 64.8909L31.8665 70.5527L32.4507 68.6399ZM14.1905 62.9781L16.1252 63.4835L25.7037 26.1717L23.769 25.6663L21.8343 25.1609L12.2558 62.4727L14.1905 62.9781Z" fill="#493018"/>
-      <path d="M26.5781 28.3684L49.3084 13.4444L44.8383 34.0302L25.6831 61.0486L17.383 58.4751L26.5781 28.3684Z" fill="#66DFFF"/>
-      <path d="M3.47369 30.4009L22.579 11.1509L43.4211 30.4009L39.9474 56.6509L26.0526 68.9009H5.21054L3.47369 30.4009Z" fill="#228BD5" stroke-width="4" stroke-linejoin="round" stroke="#493018"/>
-      <path d="M6.07892 32.1509L22.5789 15.5259L26.0526 33.2951L17.3684 65.4009H7.81576L6.07892 32.1509Z" fill="#66DFFF"/>
-      <use xlink:href="#stroke0_2106_508" fill="white"/>
-      <mask id="stroke1_2106_508" fill="white">
-      <use xlink:href="#stroke0_2106_508"/>
-      </mask>
-      <path d="M45 48.4999L51.8831 53.5398L40.5 59.9999L47 71.9999L38.4358 73.6002L33 64.5L23.9139 69.0874L16.5 63.4999L29 56.4999L21 44.5L31 44.4999L36.5 52.9999L45 48.4999Z" stroke-width="4" stroke="#3D3D42" mask="url(#stroke1_2106_508)"/>
-      <use xlink:href="#stroke2_2106_508" fill="#F0C060"/>
-      <mask id="stroke3_2106_508" maskUnits="userSpaceOnUse" x="36.0911" y="26" width="42" height="52" fill="black">
-      <rect fill="white" x="36.0911" y="26" width="42" height="52"/>
-      <use xlink:href="#stroke2_2106_508"/>
-      </mask>
-      <path d="M41.0511 73V66.152C42.2884 64.1467 43.6751 62.312 45.2111 60.648C46.7471 58.9413 48.4964 57.2347 50.4591 55.528C52.8484 53.48 54.5764 51.9013 55.6431 50.792C56.7097 49.6827 57.2431 48.5307 57.2431 47.336C57.2431 45.3307 55.7711 44.328 52.8271 44.328C50.9071 44.328 49.0511 44.5413 47.2591 44.968C45.5097 45.3947 43.8457 45.9493 42.2671 46.632V33.768C44.1444 32.9573 46.3631 32.3173 48.9231 31.848C51.4831 31.3787 54.1497 31.144 56.9231 31.144C62.3844 31.144 66.4377 32.3813 69.0831 34.856C71.7284 37.3307 73.0511 40.5733 73.0511 44.584C73.0511 46.3333 72.8591 47.848 72.4751 49.128C72.0911 50.408 71.4511 51.624 70.5551 52.776C69.7017 53.8853 68.5284 55.1013 67.0351 56.424C66.1817 57.192 65.2431 58.024 64.2191 58.92C63.1951 59.7733 62.4484 60.5413 61.9791 61.224H73.3711V73H41.0511Z" stroke-width="8.8" stroke="#2B1D14" mask="url(#stroke3_2106_508)"/>
-      <defs>
-      <path id="stroke0_2106_508" d="M45 48.4999L51.8831 53.5398L40.5 59.9999L47 71.9999L38.4358 73.6002L33 64.5L23.9139 69.0874L16.5 63.4999L29 56.4999L21 44.5L31 44.4999L36.5 52.9999L45 48.4999Z"/>
-      <path id="stroke2_2106_508" d="M41.0511 73V66.152C42.2884 64.1467 43.6751 62.312 45.2111 60.648C46.7471 58.9413 48.4964 57.2347 50.4591 55.528C52.8484 53.48 54.5764 51.9013 55.6431 50.792C56.7097 49.6827 57.2431 48.5307 57.2431 47.336C57.2431 45.3307 55.7711 44.328 52.8271 44.328C50.9071 44.328 49.0511 44.5413 47.2591 44.968C45.5097 45.3947 43.8457 45.9493 42.2671 46.632V33.768C44.1444 32.9573 46.3631 32.3173 48.9231 31.848C51.4831 31.3787 54.1497 31.144 56.9231 31.144C62.3844 31.144 66.4377 32.3813 69.0831 34.856C71.7284 37.3307 73.0511 40.5733 73.0511 44.584C73.0511 46.3333 72.8591 47.848 72.4751 49.128C72.0911 50.408 71.4511 51.624 70.5551 52.776C69.7017 53.8853 68.5284 55.1013 67.0351 56.424C66.1817 57.192 65.2431 58.024 64.2191 58.92C63.1951 59.7733 62.4484 60.5413 61.9791 61.224H73.3711V73H41.0511Z"/>
-      </defs>
-      </svg>`.trim(),
+      desc: 'Multiplie les ressources rapportées',
+      icon: `<img src="visuels/Harvester-boost.png" class="ability-icon">`.trim(),
 
       cooldown: 10,
 
@@ -332,7 +369,7 @@
       lootMultiplier: 2,
       lootMultiplierPerLevel: 0.5,
 
-      upgradeCost: 75
+      upgradeCost: 85
     }
 
   };

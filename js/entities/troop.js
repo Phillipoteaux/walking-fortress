@@ -13,8 +13,8 @@
       const d = B.troops[type];
       const t = {
         kind: 'troop', type, def: d, x, y, post: post || { x, y }, r: d.radius,
-        hp: 1, maxHp: 1, dmg: 0, level, cd: 0, target: null, job: null, cargo: null,
-        dead: false, face: -Math.PI / 2, anim: U.rand(0, 6), flash: 0, atk: 0, moving: false,
+        hp: 1, maxHp: 1, dmg: 0, level, cd: 0, target: null, job: null, cargo: null, flying: false, smokeParticles: [], smokeTimer: 0, 
+        flightState: 'idle', wingParticles: [], wingParticleTimer: 0, dead: false, face: -Math.PI / 2, anim: U.rand(0, 6), flash: 0, atk: 0, moving: false,
       };
       Troop.applyLevel(t, level, true);
       return t;
@@ -51,7 +51,8 @@
               d.speed,
               dt
             );
-          } else {
+          } 
+          else {
             // Attaquer une fois à portée
             t.face = U.angle(t.x, t.y, focus.x, focus.y);
             if (t.cd <= 0) {
@@ -61,7 +62,8 @@
               b.spark(focus.x, focus.y, '#ffffff');
             }
           }
-        } else {
+        } 
+        else {
           // COMPORTEMENT NORMAL
           if (
             !t.target ||
@@ -88,7 +90,8 @@
                 b.spark(e.x, e.y, '#ffffff');
               }
             }
-          } else if (
+          } 
+          else if (
             U.dist(t.x, t.y, t.post.x, t.post.y) > 2
           ) {
             U.moveToward(
@@ -98,13 +101,15 @@
               d.speed,
               dt
             );
-          } else {
+          } 
+          else {
             t.face = -Math.PI / 2;
           }
         }
 
 
-      } else if (t.type === 'arbaletier') {
+      } 
+      else if (t.type === 'arbaletier') {
       // Ennemi sélectionné par le joueur
       const focus = b.focusEnemy && !b.focusEnemy.dead
         ? b.focusEnemy
@@ -125,7 +130,8 @@
             d.speed,
             dt
           );
-        } else if (dist <= d.range && t.cd <= 0) {
+        } 
+        else if (dist <= d.range && t.cd <= 0) {
           // Tir à distance
           t.cd = d.interval;
           t.atk = 0.15;
@@ -139,7 +145,8 @@
             dmg: t.dmg
           });
         }
-      } else if (
+      } 
+      else if (
         U.dist(t.x, t.y, t.post.x, t.post.y) > 2
       ) {
         // Retour au poste habituel
@@ -153,7 +160,309 @@
       }
         
         
-      } else { // récolteur
+      } else if (t.type === 'bombardier') {
+
+        // =====================================
+        // IA DU BOMBARDIER
+        // =====================================
+
+        const oldX = t.x;
+        const oldY = t.y;
+
+        // Initialisation de sécurité
+        t.flightState ||= 'idle';
+
+        // =====================================
+        // 1. VÉRIFIER LA CIBLE
+        // =====================================
+
+        if (
+          t.flightState === 'attack' &&
+          (!t.target || t.target.dead)
+        ) {
+
+          // Cible éliminée : retour obligatoire
+          t.target = null;
+          t.flightState = 'return';
+        }
+
+        // =====================================
+        // 2. REPOS : CHERCHER UNE CIBLE
+        // =====================================
+
+        if (t.flightState === 'idle') {
+
+          const focus =
+            b.focusEnemy && !b.focusEnemy.dead
+              ? b.focusEnemy
+              : null;
+
+          const enemy = focus ||
+            b.nearestEnemy(t.x, t.y, d.range);
+
+          if (enemy) {
+
+            t.target = enemy;
+            t.flightState = 'attack';
+
+          }
+        }
+
+        // =====================================
+        // 3. ATTAQUER LA CIBLE
+        // =====================================
+
+        if (t.flightState === 'attack' && t.target) {
+
+          const enemy = t.target;
+
+          const distance = U.dist(
+            t.x,
+            t.y,
+            enemy.x,
+            enemy.y
+          );
+
+          t.flying = true;
+
+          // Se rapprocher
+          if (distance > d.attackDistance) {
+
+            U.moveToward(
+              t,
+              enemy.x,
+              enemy.y,
+              d.speed,
+              dt
+            );
+
+          } else if (t.cd <= 0) {
+
+            // Largage de la bombe
+            t.cd = d.interval;
+            t.atk = 0.2;
+
+            b.dropBomberBomb(t, enemy);
+          }
+        }
+
+        // =====================================
+        // 4. RETOUR OBLIGATOIRE
+        // =====================================
+
+        if (t.flightState === 'return') {
+
+          const distance = U.dist(
+            t.x,
+            t.y,
+            t.post.x,
+            t.post.y
+          );
+
+          if (distance > d.returnDistance) {
+
+            t.flying = true;
+
+            U.moveToward(
+              t,
+              t.post.x,
+              t.post.y,
+              d.speed,
+              dt
+            );
+
+          } else {
+
+            // Retour terminé
+            t.x = t.post.x;
+            t.y = t.post.y;
+
+            t.flying = false;
+            t.flightState = 'idle';
+          }
+        }
+
+        // =====================================
+        // 5. ORIENTATION SELON LE MOUVEMENT
+        // =====================================
+
+        const dx = t.x - oldX;
+        const dy = t.y - oldY;
+
+        if (Math.hypot(dx, dy) > 0.01) {
+
+          const targetAngle = Math.atan2(dy, dx);
+
+          const diff = Math.atan2(
+            Math.sin(targetAngle - t.face),
+            Math.cos(targetAngle - t.face)
+          );
+
+          // Vitesse de rotation
+          const rotationSpeed = 8;
+
+          t.face += diff * (
+            1 - Math.exp(-rotationSpeed * dt)
+          );
+
+          t.moving = true;
+
+        } else {
+
+          t.moving = false;
+        }
+
+
+
+        // =====================================
+        // FUMÉE PERSISTANTE DU BOMBARDIER (reacteur et ailes)
+        // =====================================
+        const cfg = B.troops.bombardier;
+        t.wingParticles ||= [];
+        t.wingParticleTimer ||= 0;
+        if (t.moving) {
+          t.wingParticleTimer += dt;
+          while (t.wingParticleTimer >= cfg.wingParticleInterval) {
+            t.wingParticleTimer -= cfg.wingParticleInterval;
+
+            // Direction du Bombardier
+            const fx = Math.cos(t.face);
+            const fy = Math.sin(t.face);
+
+            // Perpendiculaire à la direction
+            const px = -fy;
+            const py = fx;
+
+            // Une particule à chaque extrémité d'aile
+            for (const side of [-1, 1]) {
+
+              t.wingParticles.push({
+
+                x: t.x + px * cfg.wingParticleOffset * side,
+                y: t.y + py * cfg.wingParticleOffset * side,
+
+                vx: -fx * cfg.wingParticleDrift,
+                vy: -fy * cfg.wingParticleDrift,
+
+                life: cfg.wingParticleLifetime,
+                maxLife: cfg.wingParticleLifetime,
+
+                size: cfg.wingParticleSize
+              });
+            }
+          }
+
+        } else {
+
+          t.wingParticleTimer = 0;
+        }
+
+        // Faire évoluer les particules existantes
+        for (const p of t.wingParticles) {
+
+          p.life -= dt;
+
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          p.size += cfg.wingParticleGrowth * dt;
+        }
+
+        // Nettoyer les particules expirées
+        t.wingParticles = t.wingParticles.filter(
+          p => p.life > 0
+        );
+
+        // Limiter leur nombre
+        if (t.wingParticles.length > cfg.wingParticleMax) {
+
+          t.wingParticles.splice(
+            0,
+            t.wingParticles.length - cfg.wingParticleMax
+          );
+        }
+
+
+
+        // Initialisation de sécurité
+        t.smokeParticles ||= [];
+        t.smokeTimer ||= 0;
+
+        // Générer de la fumée uniquement au niveau 25+
+        if (
+          t.level >= cfg.smokeUnlockLevel &&
+          t.moving
+        ) {
+
+          t.smokeTimer += dt;
+
+          // Limiter le nombre de particules créées
+          while (t.smokeTimer >= cfg.smokeSpawnInterval) {
+
+            t.smokeTimer -= cfg.smokeSpawnInterval;
+
+            // Direction opposée au déplacement
+            const backX = -Math.cos(t.face);
+            const backY = -Math.sin(t.face);
+
+            // Position du réacteur derrière le Bombardier
+            const spawnX = t.x + backX * 13;
+            const spawnY = t.y + backY * 13;
+
+            t.smokeParticles.push({
+
+              x: spawnX + U.rand(-cfg.smokeSpread, cfg.smokeSpread),
+              y: spawnY + U.rand(-cfg.smokeSpread, cfg.smokeSpread),
+
+              vx: backX * cfg.smokeDrift,
+              vy: backY * cfg.smokeDrift,
+
+              life: cfg.smokeLifetime,
+              maxLife: cfg.smokeLifetime,
+
+              size: cfg.smokeStartSize
+            });
+            // Limiter la mémoire utilisée par la fumée
+            const MAX_SMOKE_PARTICLES = 50;
+
+            if (t.smokeParticles.length > MAX_SMOKE_PARTICLES) {
+              t.smokeParticles.splice(
+                0,
+                t.smokeParticles.length - MAX_SMOKE_PARTICLES
+              );
+            }
+          }
+
+        } else {
+
+          // Pas de nouvelles particules à l'arrêt.
+          // Les anciennes continuent à vivre.
+          t.smokeTimer = 0;
+        }
+
+        // =====================================
+        // MISE À JOUR DES PARTICULES EXISTANTES
+        // =====================================
+
+        for (const p of t.smokeParticles) {
+
+          p.life -= dt;
+
+          // Déplacement indépendant du Bombardier
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          // Agrandissement progressif
+          p.size += cfg.smokeGrowth * dt;
+        }
+
+        // Supprimer les particules expirées
+        t.smokeParticles = t.smokeParticles.filter(
+          p => p.life > 0
+        );
+        
+      }
+      else { // récolteur
           const homeX = t.home?.x ?? b.fort.x;
           const homeY = t.home?.y ?? b.fort.y;
 

@@ -6,6 +6,59 @@
   'use strict';
 
   const TAU = Math.PI * 2;
+
+  // SPRITES DU BOMBARDIER
+
+  // Configuration des apparences selon le niveau.
+  // Pour ajouter une nouvelle apparence, il suffit d'ajouter une entrée dans ce tableau.
+
+  const BOMBER_SPRITES = [
+
+    { minLevel: 1,  file: 'visuels/bombeur-1-6.svg' },
+    { minLevel: 7,  file: 'visuels/bombeur-7-12.svg' },
+    { minLevel: 13, file: 'visuels/bombeur-13-18.svg' },
+    { minLevel: 19, file: 'visuels/bombeur-19-24.svg' },
+    { minLevel: 25, file: 'visuels/bombeur-25-30.svg' }
+
+  ];
+
+  // Taille du Bombardier dans le jeu
+  const BOMBER_DRAW_WIDTH = 28;
+  const BOMBER_DRAW_HEIGHT = 30;
+
+  // Chargement des images une seule fois
+  for (const sprite of BOMBER_SPRITES) {
+
+    sprite.image = new Image();
+
+    sprite.image.src = sprite.file;
+
+    // Message d'erreur si le fichier est introuvable
+    sprite.image.onerror = () => {
+      console.error(
+        `Impossible de charger le Bombardier : ${sprite.file}`
+      );
+    };
+  }
+
+  // Récupérer l'apparence correspondant au niveau
+  function getBomberSprite(level) {
+
+    // Première apparence par défaut
+    let selected = BOMBER_SPRITES[0];
+
+    // Parcourir les apparences disponibles
+    for (const sprite of BOMBER_SPRITES) {
+
+      if (level >= sprite.minLevel) {
+        selected = sprite;
+      }
+
+    }
+
+    return selected.image;
+  }
+
   const circle = (ctx, x, y, r, fill, stroke, lw) => {
     ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
@@ -58,6 +111,12 @@
 
   function drawTroop(ctx, t) {
     if (t.dead) return;
+
+    // Bombardier : dessin aérien indépendant
+    if (t.type === 'bombardier') {
+      drawBomber(ctx, t);
+      return;
+    }
     const bob = t.moving ? Math.sin(t.anim * 14) * 1.2 : Math.sin(t.anim * 3) * 0.3;
     ctx.save(); ctx.translate(t.x, t.y + bob);
     shadow(ctx, 6);
@@ -73,7 +132,8 @@
       if (P.cape) polygon(ctx, [[-1.78, 2.38], [-9.53, 5.25], [-9.53, -5.13], [-1.78, -2.5]], P.cape);      // cape
       circle(ctx, 1.6, 0.05, 3.8, P.helm, P.helmStroke, 1);                                                 // casque
       circle(ctx, -2.6, -0.03, 1.6, '#d9453b');                                                             // plumet
-    } else if (t.type === 'arbaletier') {
+    } 
+    else if (t.type === 'arbaletier') {
       const P = TROOP_TIERS.arbaletier[tier];
       circle(ctx, 0, 0, 5.8, P.body, P.bodyStroke, 1.2);                                                    // corps
       polyline(ctx, [[2, 0], [12, 0]], '#5a3a1c', 1.8);                                                     // fût
@@ -82,7 +142,8 @@
       if (P.cape) polygon(ctx, [[-1.64, 2.63], [-9.39, 5.5], [-9.39, -4.88], [-1.64, -2.25]], P.cape);      // cape
       circle(ctx, 0.5, -0.13, 3.6, P.head, P.headStroke, 1);                                                // tête
       if (t.atk > 0) circle(ctx, 13, 0, 1.8, '#fff3c4');                                                    // éclat du tir
-    } else {
+    } 
+    else {
       // récolteur : sac à dos, bras tendus, lunettes d'aviateur steampunk
       const P = TROOP_TIERS.recolteur[tier];
       ctx.fillStyle = P.pack; ctx.fillRect(-10, -3, 6, 6);                                                  // sac à dos
@@ -99,6 +160,155 @@
     if (t.hp < t.maxHp) hpBar(ctx, 0, -11, 14, t.hp / t.maxHp, '#6fcf6f');
     ctx.restore();
   }
+
+  // =====================================
+  // DESSIN DU BOMBARDIER
+  // =====================================
+
+  function drawBomber(ctx, troop) {
+    const cfg = WF.Balance.troops.bombardier;
+
+    // =====================================
+    // PARTICULES BLANCHES DU RÉACTEUR
+    // =====================================
+
+    // Elles sont dessinées en coordonnées du monde,
+    // indépendamment de l'orientation du Bombardier.
+
+    if (troop.smokeParticles?.length) {
+
+      const cfg = WF.Balance.troops.bombardier;
+
+      ctx.save();
+
+      for (const p of troop.smokeParticles) {
+
+        // Progression de disparition
+        const alpha = Math.max(
+          0,
+          p.life / p.maxLife
+        );
+
+        // Fumée blanche et transparente
+        ctx.fillStyle = `rgba(245,245,240,${alpha * cfg.smokeAlpha})`;
+
+        ctx.beginPath();
+        ctx.arc(
+          p.x,
+          p.y - cfg.flyHeight,
+          p.size,
+          0,
+          Math.PI * 2
+        );
+
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+
+
+    // =====================================
+    // PARTICULES DES AILES
+    // =====================================
+
+    // Dessin en coordonnées du monde.
+    // Les particules ne suivent pas directement le déplacement du Bombardier.
+
+    if (troop.wingParticles?.length) {
+      const cfg = WF.Balance.troops.bombardier;
+      ctx.save();
+      for (const p of troop.wingParticles) {
+        const alpha = Math.max(
+          30,
+          p.life / p.maxLife
+        );
+        ctx.fillStyle =
+          `rgba(235,245,255,${alpha * cfg.wingParticleAlpha})`;
+        ctx.beginPath();
+        ctx.arc(
+          p.x,
+          p.y - cfg.flyHeight,
+          p.size,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+
+
+    ctx.save();
+
+    // Position du bombardier
+    ctx.translate(troop.x, troop.y);
+
+    // Ombre au sol
+    ctx.fillStyle = 'rgba(0,0,0,0.20)';
+    ctx.beginPath();
+    ctx.ellipse(0, 5, 12, 6, 0, 0, TAU);
+    ctx.fill();
+
+    // Hauteur visuelle du vol
+    const height = troop.flying
+      ? cfg.flyHeight
+      : 0;
+
+    ctx.translate(
+      0,
+      -height + Math.sin(troop.anim * 5) * 1.5
+    );
+
+    // Orientation
+    ctx.rotate(troop.face || 0);
+
+    
+
+
+    // =====================================
+    // SPRITE SVG
+    // =====================================
+
+    // Sélectionner le bon modèle
+    const img = getBomberSprite(troop.level);
+
+    // Dessiner uniquement lorsque l'image est chargée
+    if (
+      img.complete &&
+      img.naturalWidth > 0
+    ) {
+
+      ctx.drawImage(
+        img,
+
+        // Position du Bombardier
+        -BOMBER_DRAW_WIDTH / 2,
+        -BOMBER_DRAW_HEIGHT / 2,
+
+        // Dimensions
+        BOMBER_DRAW_WIDTH,
+        BOMBER_DRAW_HEIGHT
+      );
+    }
+
+    ctx.restore();
+
+    // Barre de vie
+    if (troop.hp < troop.maxHp) {
+      hpBar(
+        ctx,
+        troop.x,
+        troop.y - cfg.flyHeight - 18,
+        24,
+        troop.hp / troop.maxHp,
+        '#6fcf6f'
+      );
+    }
+  }
+
 
   /* ================================ Monstres ================================ */
   function drawEnemy(ctx, e, theme, t) {
@@ -819,6 +1029,36 @@ function svgPath(ctx, d) {
         break; }
       case 'flask': circle(ctx, x, y, 3.2, '#4a2c14', '#d9a05a', 1); break;
       case 'acid': circle(ctx, x, y, 3, '#b6e04a', '#5d8a14', 1); break;
+      case 'bomber-bomb': {
+        circle(
+          ctx,
+          x,
+          y,
+          p.radius || 5,
+          '#30363b',
+          '#c9973f',
+          1.5
+        );
+
+        // Reflet
+        circle(
+          ctx,
+          x - 1.5,
+          y - 1.5,
+          1.5,
+          '#d9d4c6'
+        );
+
+        // Petite mèche lumineuse
+        circle(
+          ctx,
+          x,
+          y + 4,
+          1.5,
+          '#ffb347'
+        );
+        break;
+      }
       default: circle(ctx, x, y, 3.6, '#ffb347', '#7a3a0a', 1);
     }
   }

@@ -129,9 +129,14 @@
       const fc = this.world.fc;
       // r = rayon, a0/a1 = angles de départ/fin (degrés, 0 = droite, -90 = haut)
       const cfg = {
-        lancier: { r: 150, a0: -172, a1: -8 },       // ligne de front, devant
+        lancier: { r: 140, a0: -172, a1: -8 },       // ligne de front, devant
         arbaletier: { r: 78, a0: -165, a1: -15 },    // sur les remparts
         recolteur: { r: 72, a0: 35, a1: 145 },       // à l'arrière
+        bombardier: {
+          r: 88,       // Distance au centre de la forteresse
+          a0: 25,      // Début de la zone de repos
+          a1: 155      // Fin de la zone de repos
+        },
       };
       for (const type of B.troopOrder) {
         const list = this.troops.filter((t) => t.type === type);
@@ -684,13 +689,50 @@
       const R = boss.def.stompRadius, dmg = boss.dmg * boss.def.stompMul;
       this.fx.push({ t: 'ring', x: boss.x, y: boss.y, life: 0.5, max: 0.5, size: R, color: '#ff8a6b' });
       this.shake = 0.35;
-      for (const t of this.troops) if (!t.dead && U.dist(t.x, t.y, boss.x, boss.y) <= R) this.hurtAlly(t, dmg);
+      for (const t of this.troops) {
+
+        // Les troupes volantes sont immunisées contre les attaques de zone au sol.
+        if (t.dead || t.def.flying) continue;
+        if (U.dist(t.x, t.y, boss.x, boss.y) <= R) {
+          this.hurtAlly(t, dmg);
+        }
+      }
       for (const b of this.buildings) if (!b.disabled && U.dist(b.x, b.y, boss.x, boss.y) <= R) this.hurtAlly(b, dmg);
       if (U.dist(this.fort.x, this.fort.y, boss.x, boss.y) <= R + this.fort.r) this.hurtAlly(this.fort, dmg);
     }
 
     /* ============================ Projectiles / nappes ============================ */
     addProjectile(opts) { this.projectiles.push(Projectile.create(opts)); }
+   
+    dropBomberBomb(troop, enemy) {
+
+      const cfg = B.troops.bombardier;
+
+      this.addProjectile({
+
+        kind: 'bomber-bomb',
+        team: 'player',
+
+        x: troop.x,
+        y: troop.y,
+
+        // Destination fixe au moment du largage
+        tx: enemy.x,
+        ty: enemy.y,
+
+        // Statistiques
+        speed: cfg.bombSpeed,
+        dmg: troop.dmg,
+        splash: cfg.splash,
+
+        // Visuel
+        radius: cfg.bombRadius,
+        arc: cfg.bombArc,
+        impactParticles: cfg.impactParticles
+      });
+    }
+
+
     addPuddle(x, y, o) { this.puddles.push(Puddle.create(x, y, o)); }
 
     /* ================================== Butin ===================================== */
@@ -887,13 +929,20 @@
         if (distance <= shot.radius + enemy.r * 0.5) {
 
           // Dégâts maximum au centre
-          // Dégâts réduits vers le bord
+          // 0.65 = 65 % des dégâts en périphérie
           const ratio = distance < 15 ? 1 : 0.65;
 
-          this.hurtEnemy(
-            enemy,
-            shot.damage * ratio
-          );
+          // Multiplicateur contre les boss
+          // 2 = dégâts doublés (défini dans balance.js)
+          const bossMultiplier = enemy.isBoss
+            ? cfg.bossDamageMultiplier
+            : 1;
+
+          // Calcul des dégâts finaux
+          const damage = shot.damage * ratio * bossMultiplier;
+
+          // Application des dégâts
+          this.hurtEnemy(enemy, damage);
         }
       }
 
