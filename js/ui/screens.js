@@ -50,7 +50,7 @@
         <nav class="map-actions">
           <button class="btn alt" data-act="maptroops">Troupes</button>
           <button class="btn alt" data-act="abilities">Capacités</button>
-          <button class="btn alt little" data-act="maphelp"><img src="visuels/info.svg"></button>
+          <button class="btn alt little" data-act="maphelp"><img src="visuels/info.png" class="btn-icon"></button>
           <button class="btn alt little" data-act="mapshop"><img src="visuels/cart.png" class="btn-icon"></button>
         </nav>
 
