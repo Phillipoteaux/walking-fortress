@@ -11,16 +11,14 @@
 
 \- augmenter la taille d'affichage des crit
 
-\- les bomber :
-    - Plus d'effet d'explosion
-    - Plus de degat aux armures
-    - Revient au poste apres chaque tir
-    - il lache le meme projectile que les lance huile
-
 \- Ajouter un menu sur la page carte en bas (en cours) : 
     - bouton boutique
     - bouton "?" pour comment jouer (a mettre dans le menu de pause)
     - bouton mode difficile
+
+\- Mode difficile : 
+    - Revoir wording nv hardcore
+    - modale alerte ne s'affiche plus
 
 
 **Medium priority :**
@@ -30,15 +28,6 @@
 \- add une troupe ou batiments qui fait bcp de crit
 
 \- Add un système de réparation des bat avec du scrap ou de réaparition de troupe avec du crystal PENDANT les vagues
-
-\- réfléchir à un mode "hardcore" :
-    - on ne peut perdre qu'une seule fois la forteresse sinon on recommence tout 
-    - si on quitte une vague en cours, on perd sa série => prévoir msg
-    - Les pv du th ne se régènère pas entre les vagues
-    - Les monnaies sont differentes, les scarp et crystal n'existe pas, ils sont remplacé par des cristaux rouges, et n'apparaissent que dans le mode hardcore -> Adapter le header, les améliorations etc... mais garder les même cout
-    - la map est la meme mais il y a un effet rouge sur les bord de la carte
-
-\- supprimer le bouton troupes de la carte (remplacer par mode de jeux)
 
 \- modif projectile en fonction du niveau de troupes et batiments
 

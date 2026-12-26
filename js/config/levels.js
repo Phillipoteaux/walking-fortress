@@ -16,9 +16,9 @@
       id: 0, name: 'Plaines de cuivre', levels: [1, 2, 3],
       // Probabilités d'apparition des monstres
       spawnWeights: {
-        rampant: 80,    // 60 %
+        rampant: 85,    // 85 %
         brute: 0,      // 0 %
-        cracheur: 20,   // 15 %
+        cracheur: 15,   // 15 %
         artilleur: 0,  // 0 %
       },
       theme: {
@@ -43,8 +43,8 @@
       id: 2, name: 'Canyon rouillé', levels: [7, 8, 9],
       spawnWeights: {
         rampant: 20,
-        brute: 10,
-        cracheur: 55,
+        brute: 0,
+        cracheur: 65,
         artilleur: 15,
       },
       theme: {
@@ -69,8 +69,8 @@
       id: 4, name: 'Toundra givrée', levels: [13, 14, 15],
       spawnWeights: {
         rampant: 10,
-        brute: 25,
-        cracheur: 25,
+        brute: 5,
+        cracheur: 45,
         artilleur: 40,
       },
       theme: {
@@ -82,10 +82,10 @@
     {
       id: 5, name: 'Cité des ruines', levels: [16, 17, 18],
       spawnWeights: {
-        rampant: 8,
-        brute: 35,
-        cracheur: 22,
-        artilleur: 35,
+        rampant: 12,
+        brute: 30,
+        cracheur: 28,
+        artilleur: 30,
       },
       theme: {
         ground: '#8a8f96', blotA: '#9ba0a7', blotB: '#777c83', deco: 'ruins',
@@ -97,8 +97,8 @@
       id: 6, name: 'Cimes de l\u2019orage', levels: [19, 20, 21],
       spawnWeights: {
         rampant: 5,
-        brute: 35,
-        cracheur: 20,
+        brute: 45,
+        cracheur: 10,
         artilleur: 40,
       },
       theme: {
@@ -115,7 +115,7 @@
     // Marais à vapeur
     'Marais Brumeux', 'Tourbière Fumante', 'Lac Chaudron',
     // Canyon rouillé
-    'Canyon Écarlate', 'Mesa de Rouille', 'Gorge des Pistons',
+    'Canyon Écarlate', 'Mesa de Rouille', 'Echo des Pistons',
     // Cratère de fer
     'Cratère du Colosse','Forges Éteintes', 'Gouffre Incandescent',
     // Toundra givrée
@@ -123,7 +123,7 @@
     // Cité des ruines
     'Faubourg Rouillé', 'Usine Abandonnée', 'Atelier clandestin',
     // Cimes de l\u2019orage
-    'Falaises Électriques', 'Plaine des Testla', 'Citadelle Tempètueuse',
+    'Falaises Électriques', 'Plaine à Bobines', 'Citadelle Tempètueuse',
   ];
 
   /* ==========EXCEPTIONS PAR NIVEAU======= */
@@ -136,8 +136,12 @@
     1: {
       cracheur: 0,
     },
-
     // Niveaux 2 et 3 : utilisent les probabilités normales de leur région. Les poids restants sont automatiquement redistribués proportionnellement
+
+    21: {
+      rampant : 0,
+      cracheur : 0,
+    }
   };
 
   const L = {
@@ -160,11 +164,9 @@
         /**
      * Génération des vagues selon la région.
      *
-     * Les probabilités des monstres sont définies
-     * dans spawnWeights.
+     * Les probabilités des monstres sont définies dans spawnWeights.
      *
-     * levelSpawnOverrides permet de modifier
-     * certains niveaux individuellement.
+     * levelSpawnOverrides permet de modifier certains niveaux individuellement.
      */
     waveSpec(levelNo, wave) {
 

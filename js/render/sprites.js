@@ -989,13 +989,34 @@ function svgPath(ctx, d) {
 
   /* ================================== Butin ================================== */
   function drawDrop(ctx, d, t) {
+    // `visual` remplace l'apparence sans changer le type économique (ex. Hardcore : cristal rouge)
+    const look = d.visual || d.type;
     const y = d.y + Math.sin(t * 4 + d.bob) * 1.5;
     if (d.life < 6 && Math.floor(t * 6) % 2) return; // clignote avant de disparaître
     ctx.save(); ctx.translate(d.x, y);
-    ctx.fillStyle = d.claimed ? 'rgba(255,255,255,.12)' : (d.type === 'crystal' ? 'rgba(111,227,245,.3)' : 'rgba(255,255,255,.28)');
+    ctx.fillStyle = d.claimed
+      ? 'rgba(255,255,255,.12)'
+      : look === 'redCrystal'
+        ? 'rgba(230,69,69,.3)'
+        : look === 'crystal'
+          ? 'rgba(111,227,245,.3)'
+          : 'rgba(255,255,255,.28)';
     ctx.beginPath(); ctx.arc(0, 0, 11 + Math.sin(t * 5 + d.bob) * 1.5, 0, TAU); ctx.fill();
-    if (d.type === 'crystal') {
-      ctx.fillStyle = '#42d6ee'; ctx.strokeStyle = '#146f80'; ctx.lineWidth = 1.5;
+    if (
+      look === 'crystal' ||
+      look === 'redCrystal'
+    ) {
+      // Cristaux selon le mode
+      const red = look === 'redCrystal';
+
+      ctx.fillStyle = red
+        ? '#e64545'
+        : '#42d6ee';
+
+      ctx.strokeStyle = red
+        ? '#7a1717'
+        : '#146f80'; 
+      ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 0); ctx.lineTo(0, 8); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(-2, -1); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill();
     } else {

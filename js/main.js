@@ -10,11 +10,21 @@
   const $ = (id) => document.getElementById(id);
 
   const App = {
+    mode: 'normal',
     state: 'title', game: null, battle: null, travel: null, renderer: null,
     levelNo: 1, speed: 1, selectedSlot: null, time: 0, last: 0, saveT: 0, hinted: false, aimingAbility: false, TARGET_FPS: 45,
 
     init() {
-      this.game = new WF.GameState(WF.Save.load());
+      // Charger la progression normale au démarrage
+      this.mode = 'normal';
+
+      this.game = new WF.GameState(
+        WF.Save.load('normal'),
+        'normal'
+      );
+
+      // Synchroniser le mode avec GameState
+      this.game.mode = this.mode;
       this.renderer = new WF.Renderer($('game'));
       WF.Panels.init(this); WF.Screens.init(this);
 
@@ -36,9 +46,115 @@
       if (this.state === 'title' || this.state === 'map') this.renderer.setWorld(this.renderer.idealWorld());
     },
 
-    save() { WF.Save.save(this.game.toJSON()); },
+
+
+
+    // =====================================
+    // SAUVEGARDE SELON LE MODE
+    // =====================================
+
+    save() {
+
+      if (!this.game) return;
+
+      // Ne jamais sauvegarder une série Hardcore perdue
+      if (
+        this.mode === 'hardcore' &&
+        this.hardcoreDefeated
+      ) {
+        return;
+      }
+
+      // Sauvegarder la progression du mode actif
+      WF.Save.save(
+        this.game.toJSON(),
+        this.mode
+      );
+    },
+
+
     toast(m) { WF.Screens.toast(m); },
-    resetGame() { WF.Save.clear(); this.game = new WF.GameState(); this.battle = null; this.save(); },
+    resetGame() {
+
+      // Supprimer uniquement la sauvegarde du mode actif
+      WF.Save.clear(this.mode);
+
+      // Créer une nouvelle partie dans le bon mode
+      this.game = new WF.GameState(null, this.mode);
+
+      // Réinitialiser le combat
+      this.battle = null;
+      this.travel = null;
+      this.aimingAbility = false;
+      this.selectedSlot = null;
+      this.speed = 1;
+
+      // Réinitialiser l'état de défaite Hardcore
+      this.hardcoreDefeated = false;
+
+      // Sauvegarder la nouvelle progression
+      this.save();
+    },
+
+
+
+
+
+
+
+    // =====================================
+    // CHANGEMENT DE MODE
+    // =====================================
+
+    switchMode(mode) {
+
+      // Vérifier que le mode existe
+      if (!WF.GameModes.exists(mode)) {
+        return;
+      }
+
+      // Aucun changement nécessaire
+      if (mode === this.mode) {
+        return;
+      }
+
+      // Empêcher le changement pendant un combat
+      if (
+        this.state === 'battle' ||
+        this.state === 'travel'
+      ) {
+        this.toast(
+          'Retourne sur la carte pour changer de mode.'
+        );
+        return;
+      }
+
+      // Sauvegarder la progression actuelle
+      this.save();
+
+      // Charger la sauvegarde du nouveau mode
+      const data = WF.Save.load(mode);
+
+      // Créer une progression indépendante
+      // Le deuxième argument indique le mode à utiliser.
+      this.game = new WF.GameState(data, mode);
+
+      // Définir le mode actif
+      this.mode = mode;
+      this.game.mode = mode;
+      // La nouvelle partie n'est pas considérée comme perdue
+      this.hardcoreDefeated = false;
+
+      // Nettoyer les données temporaires
+      this.battle = null;
+      this.travel = null;
+      this.aimingAbility = false;
+      this.selectedSlot = null;
+      this.speed = 1;
+
+      // Afficher la carte correspondante
+      WF.Screens.showMap();
+    },
 
     /* ------------------------------- Contrôles ------------------------------- */
     
@@ -280,6 +396,17 @@
 
     /* --------------------------- Enchaînement des écrans --------------------------- */
     startLevel(n) {
+      // INTERDIRE DE REJOUER EN HARDCORE
+      if (
+        this.mode === 'hardcore' &&
+        this.game.completed[n]
+      ) {
+        this.toast(
+          'Ce niveau est déjà terminé en Hardcore.'
+        );
+        return;
+      }
+
       WF.Panels.close(); WF.Screens.hideAll();
       this.levelNo = n; this.battle = null; this.speed = 1; this.aimingAbility = false;
       this.renderer.setWorld(this.renderer.idealWorld());
@@ -296,12 +423,177 @@
       if (!this.hinted) { this.hinted = true; this.toast('Protège ta forteresse en construisant des défenses et en améliorant tes troupes!'); }
     },
 
+
+
+
+
+    // =====================================
+    // FIN DE COMBAT
+    // =====================================
+
     onBattleEnd(type, res) {
+
+      // Défaite Hardcore
+      if (
+        type === 'defeat' &&
+        this.mode === 'hardcore'
+      ) {
+
+        // Marquer la série comme perdue
+        this.hardcoreDefeated = true;
+
+        // Supprimer immédiatement la sauvegarde Hardcore
+        WF.Save.clear('hardcore');
+
+        // Afficher le résultat de la défaite
+        setTimeout(() => {
+          WF.Panels.close();
+          WF.Screens.showResult(type, res);
+        }, 900);
+
+        return;
+      }
+
+      // Fonctionnement normal
       this.save();
-      setTimeout(() => { if (this.battle && this.battle.phase === type) { WF.Panels.close(); WF.Screens.showResult(type, res); } }, type === 'victory' ? 1200 : 900);
+
+      setTimeout(() => {
+
+        if (
+          this.battle &&
+          this.battle.phase === type
+        ) {
+          WF.Panels.close();
+          WF.Screens.showResult(type, res);
+        }
+
+      }, type === 'victory' ? 1200 : 900);
     },
 
-    quitToMap() { this.aimingAbility = false; this.save(); this.battle = null; this.travel = null; WF.Screens.travelLabel(null); WF.Screens.showMap(); },
+
+    // =====================================
+    // RECOMMENCER UNE SÉRIE HARDCORE
+    // =====================================
+
+    resetHardcoreRun() {
+
+      // Supprimer uniquement la sauvegarde Hardcore
+      WF.Save.clear('hardcore');
+
+      // Réinitialiser également la position de la forteresse Hardcore
+      try {
+        localStorage.removeItem('wf_map_fort_hardcore');
+      } catch (e) {
+        // Stockage indisponible
+      }
+
+      // Recommencer avec une progression Hardcore vierge
+      this.game = new WF.GameState(null, 'hardcore');
+
+      // Conserver le mode Hardcore
+      this.mode = 'hardcore';
+
+      // Réinitialiser les données temporaires
+      this.battle = null;
+      this.travel = null;
+      this.aimingAbility = false;
+      this.selectedSlot = null;
+      this.speed = 1;
+
+      // Autoriser les nouvelles sauvegardes
+      this.hardcoreDefeated = false;
+
+      // Enregistrer la nouvelle série
+      this.save();
+    },
+
+
+    // =====================================
+    // DEMANDER UN REDÉMARRAGE
+    // =====================================
+
+    requestRestartLevel() {
+
+      // En Hardcore, recommencer une vague
+      // revient à abandonner la série.
+      if (
+        this.mode === 'hardcore' &&
+        this.battle?.phase === 'wave'
+      ) {
+
+        WF.Screens.showHardcoreQuitWarning();
+        return;
+      }
+
+      // Fonctionnement normal
+      this.startLevel(this.levelNo);
+    },
+
+
+
+
+    requestQuitToMap() {
+
+      // Vérifier si la série Hardcore est en cours
+      if (
+        this.mode === 'hardcore' &&
+        this.battle?.phase === 'wave'
+      ) {
+
+        // Ouvrir une modale d'avertissement
+        WF.Screens.showHardcoreQuitWarning();
+
+        return;
+      }
+
+      // Sinon, quitter normalement
+      this.quitToMap();
+    },
+
+
+    // =====================================
+    // CONFIRMER L'ABANDON HARDCORE
+    // =====================================
+
+    confirmHardcoreQuit() {
+
+      // Réinitialiser la série
+      this.resetHardcoreRun();
+
+      // Fermer les fenêtres
+      WF.Panels.close();
+      WF.Screens.hideModal();
+
+      // Retour à la carte
+      WF.Screens.showMap();
+    },
+
+
+    quitToMap() {
+
+      // Si la série Hardcore est perdue,
+      // réinitialiser avant de revenir à la carte.
+      if (
+        this.mode === 'hardcore' &&
+        this.hardcoreDefeated
+      ) {
+
+        this.resetHardcoreRun();
+
+      } else {
+
+        // Sauvegarde normale
+        this.save();
+      }
+
+      // Nettoyer le combat
+      this.aimingAbility = false;
+      this.battle = null;
+      this.travel = null;
+
+      WF.Screens.travelLabel(null);
+      WF.Screens.showMap();
+    },
 
     /* --------------------------- Gestion des capacités --------------------------- */
 

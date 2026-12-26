@@ -8,13 +8,43 @@
   const B = WF.Balance, U = WF.Utils;
 
   const ico = (k) => `<i class="ico ico-${k}"></i>`;
-  /** Affiche un coût ; en rouge si le joueur n'a pas assez. */
+  // =====================================
+  // AFFICHAGE DES COÛTS SELON LE MODE
+  // =====================================
   function costHtml(cost, g) {
+    // Convertir le coût selon le mode actif
+    const converted = WF.Economy.displayCost(
+      cost,
+      g.mode
+    );
     const parts = [];
-    if (cost.scrap) parts.push(`${U.fmt(cost.scrap)} ${ico('scrap')}`);
-    if (cost.crystal) parts.push(`${U.fmt(cost.crystal)} ${ico('crystal')}`);
+    // Mode Hardcore : cristaux rouges uniquement
+    if (g.mode === 'hardcore') {
+      if (converted.redCrystal) {
+        parts.push(
+          `${U.fmt(converted.redCrystal)} ${ico('redCrystal')}`
+        );
+      }
+    } else {
+      // Mode Normal : ferraille et cristaux
+      if (converted.scrap) {
+        parts.push(
+          `${U.fmt(converted.scrap)} ${ico('scrap')}`
+        );
+      }
+      if (converted.crystal) {
+        parts.push(
+          `${U.fmt(converted.crystal)} ${ico('crystal')}`
+        );
+      }
+    }
+    // Afficher le coût en rouge si les ressources manquent
     const bad = !g.canAfford(cost) ? ' bad' : '';
-    return `<span class="cost${bad}">${parts.join(' &nbsp;')}</span>`;
+    return `
+      <span class="cost${bad}">
+        ${parts.join(' &nbsp;')}
+      </span>
+    `;
   }
   const head = (title, extra) => `<div class="sheet-head"><h3>${title}</h3>${extra || ''}<button class="btn alt icon" data-act="close" aria-label="Fermer">✕</button></div>`;
   const f1 = (n) => (n >= 100 ? Math.round(n) : n.toFixed(1)).toString().replace('.', ',');
@@ -62,11 +92,11 @@
       const recruitCost = B.troopRecruitCost(type, lvl);
       const refund = B.troopRefund(type, lvl);
 
-      // Recrutement autorisé uniquement si la troupe est débloquée
+      // Vérifier le recrutement avec la monnaie du mode actif
       const canRecruit =
         unlocked &&
         used < cap &&
-        g.stock.crystal >= recruitCost;
+        g.canAfford({ crystal: recruitCost });
       // Un récolteur doit toujours être conservé
       const canRemove =
         g.troopCounts[type] > 0 &&
@@ -109,7 +139,7 @@
                 data-type="${type}"
                 title="Remboursement : ${refund} cristaux"
                 ${canRemove ? '' : 'disabled'}>
-                <small>+ ${U.fmt(refund)} ${ico('crystal')}</small>
+                <small>+ ${U.fmt(refund)} ${ico(g.mode === 'hardcore' ? 'redCrystal' : 'crystal')}</small>
               </button>
 
               <!-- EFFECTIF ACTUEL -->
@@ -121,7 +151,7 @@
                 data-type="${type}"
                 title="Recrutement : ${recruitCost} cristaux"
                 ${canRecruit ? '' : 'disabled'}>
-                <small>${U.fmt(recruitCost)} ${ico('crystal')}</small>
+                <small>${costHtml({ crystal: recruitCost }, g)}</small>
               </button>
             </div>
 
@@ -189,7 +219,7 @@
         <button class="btn danger${canDeleteCannon ? '' : ' off'}"
           data-act="b-del"
           data-slot="${i}"
-          ${canDeleteCannon ? '' : 'disabled'}><img src="visuels/Delete.svg" class="btn-icon"> <span class="cost">+ ${Math.floor(s.spent * B.REFUND_RATIO)} ${ico('scrap')}</span></button>  
+          ${canDeleteCannon ? '' : 'disabled'}><img src="visuels/Delete.svg" class="btn-icon"> <span class="cost">+ ${Math.floor(s.spent * B.REFUND_RATIO)} ${ico(g.mode === 'hardcore' ? 'redCrystal' : 'scrap')}</span></button>  
         <button class="btn${atMax ? ' off' : ''}" data-act="b-up" data-slot="${i}">${atMax ? 'Niveau max' : `<img src="visuels/upgrade.svg" class="btn-icon"> ${costHtml(cost, g)}`}</button>
         </div></div>`;
     } else {
@@ -289,8 +319,14 @@
         case 'b-del': res = g.removeBuilding(+d.slot); if (res.ok) app.toast(`+${res.refund} ferraille récupérée`); break;
         case 'b-move': res = g.moveBuilding(+d.from, +d.slot); break;
         case 'auto': g.settings.autoCollect = !g.settings.autoCollect; res = { ok: true }; break;
-        case 'restart': this.close(); app.startLevel(app.levelNo); return;
-        case 'quit': this.close(); app.quitToMap(); return;
+        case 'restart':
+          this.close();
+          app.requestRestartLevel();
+        return;
+        case 'quit':
+          this.close();
+          app.requestQuitToMap();
+        return;
       }
       app.afterEdit(res);
     },

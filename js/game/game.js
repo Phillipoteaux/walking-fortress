@@ -97,16 +97,32 @@
       return ok();
     }
 
-    constructor(data) {
-      this.stock = { scrap: B.START.scrap, crystal: B.START.crystal };
-      this.th = 1;                                              // niveau de l'hôtel de ville (1..3)
+    constructor(data, mode = 'normal') {
+
+      this.mode = WF.GameModes.exists(mode)
+        ? mode
+        : 'normal';
+
+      this.stock = {
+
+        // Ressources du mode Normal
+        scrap: this.mode === 'normal' ? B.START.scrap : 0,
+        crystal: this.mode === 'normal' ? B.START.crystal : 0,
+
+        // Ressource exclusive au Hardcore
+        // 180 = total des ressources de départ normales
+        redCrystal: this.mode === 'hardcore'
+          ? B.START.scrap + B.START.crystal
+          : 0
+      };
+      this.th = 1;          // niveau de l'hôtel de ville (1..3)
       this.troopCounts = { lancier: 1, arbaletier: 0, recolteur: 1, bombardier: 0, };
       this.troopLevels = { lancier: 1, arbaletier: 1, recolteur: 1, bombardier: 1, };
       // 7 emplacements max ; chacun vaut null ou { id, type, level, spent }
       this.slots = [null, null, null, null, null, null, null];
       this.nextId = 1;
-      this.unlocked = 1;                                        // plus haut niveau jouable
-      this.completed = {};                                      // niveaux terminés
+      this.unlocked = 1;             // plus haut niveau jouable
+      this.completed = {};           // niveaux terminés
       this.levelStars = {};
       this.settings = { autoCollect: true };
 
@@ -135,8 +151,32 @@
       
 
 
-      if (data) Object.assign(this, JSON.parse(JSON.stringify(data)));
-      else this.slots[0] = { id: this.nextId++, type: 'canon', level: 1, spent: 0 }; // canon offert
+      if (data) {
+        Object.assign(this, JSON.parse(JSON.stringify(data)));
+      } else {
+        this.slots[0] = {
+          id: this.nextId++,
+          type: 'canon',
+          level: 1,
+          spent: 0
+        };
+      }
+
+      // Le mode demandé est prioritaire sur celui de la sauvegarde.
+      this.mode = WF.GameModes.exists(mode)
+        ? mode
+        : 'normal';
+
+      // Compléter les ressources manquantes
+      this.stock = {
+        scrap: 0,
+        crystal: 0,
+        redCrystal: 0,
+        ...this.stock
+      };
+
+      // Initialiser les étoiles des anciennes sauvegardes
+      this.levelStars ||= {};
 
       // Initialiser les objets s'ils sont absents
       this.troopCounts ||= {};
@@ -174,29 +214,31 @@
       }
 
       if (!B.abilities[this.selectedAbility]) {
-        this.selectedAbility = 'cannon';
+        this.selectedAbility = 'overdrive';
       }
-
+      
       // =====================================
       // VÉRIFICATION DES CAPACITÉS SAUVEGARDÉES
       // =====================================
-
-      // Compléter les niveaux des capacités manquantes
-      this.abilityLevels = {
-        cannon: 1,
-        overdrive: 1,
-        harvest: 1,
-        ...this.abilityLevels
-      };
 
       // Si la capacité sauvegardée n'est pas débloquée, équiper automatiquement Surchauffe.
       if (!B.abilityUnlocked(this.selectedAbility, this.th)) {
         this.selectedAbility = 'overdrive';
       }
+
+      // Vérifier le mode
+      if (!WF.GameModes.exists(this.mode)) {
+        this.mode = 'normal';
+      }
+
+      // Initialiser la monnaie Hardcore
+      this.stock.redCrystal ??= 0;
+
     }
 
     toJSON() {
       const {
+        mode,
         stock,
         th,
         troopCounts,
@@ -211,6 +253,7 @@
         abilityLevels
       } = this;
       return {
+        mode,
         stock,
         th,
         troopCounts,
@@ -240,10 +283,31 @@
     }
 
     canAfford(cost) {
-      return this.stock.scrap >= (cost.scrap || 0) && this.stock.crystal >= (cost.crystal || 0);
+
+      return WF.Economy.canAfford(
+        this.stock,
+        cost,
+        this.mode
+      );
     }
-    spend(cost) { this.stock.scrap -= cost.scrap || 0; this.stock.crystal -= cost.crystal || 0; }
-    add(type, n) { this.stock[type] += n; }
+    spend(cost) {
+
+      return WF.Economy.spend(
+        this.stock,
+        cost,
+        this.mode
+      );
+    }
+
+    add(type, amount) {
+
+      WF.Economy.add(
+        this.stock,
+        type,
+        amount,
+        this.mode
+      );
+    }
 
     /** Niveau de départ d'un nouveau bâtiment : rattrape une partie du niveau des existants. */
     newBuildingLevel() {
@@ -253,12 +317,34 @@
 
     /* -------------------------------- Troupes ---------------------------------- */
     upgradeTroop(type) {
+
+      // Vérifier que la troupe existe
+      if (!B.troops[type]) {
+        return fail('Troupe inconnue');
+      }
+
+      // Vérifier le niveau de forteresse requis
+      if (!B.troopUnlocked(type, this.th)) {
+        return fail(
+          `Hôtel de ville niveau ${B.troops[type].unlockTH} requis`
+        );
+      }
+
       const lvl = this.troopLevels[type];
-      if (lvl >= this.maxUnitLevel()) return fail('Niveau max : améliore l\u2019hôtel de ville');
+
+      if (lvl >= this.maxUnitLevel()) {
+        return fail('Niveau max : améliore l’hôtel de ville');
+      }
+
       const cost = B.troopUpgradeCost(type, lvl);
-      if (!this.canAfford(cost)) return fail('Pas assez de cristaux');
+
+      if (!this.canAfford(cost)) {
+        return fail('Ressources insuffisantes');
+      }
+
       this.spend(cost);
       this.troopLevels[type]++;
+
       return ok();
     }
 
@@ -402,7 +488,7 @@
       );
 
       // Rembourser la ferraille
-      this.stock.scrap += refund;
+      this.add('scrap', refund);
 
       // Libérer l'emplacement
       this.slots[i] = null;

@@ -508,7 +508,11 @@
       const a = Math.random() * Math.PI * 2, r = e.isBoss ? U.rand(10, 40) : U.rand(0, 8);
       const x = U.clamp(e.x + Math.cos(a) * r, 12, this.world.W - 12);
       const y = U.clamp(e.y + Math.sin(a) * r, 12, this.world.H - 12);
-      this.drops.push(Drop.create(kind, B.dropValue(kind, e.level), x, y));
+      const drop = Drop.create(kind, B.dropValue(kind, e.level), x, y);
+      // Hardcore : le butin (ferraille ou cristal) s'affiche en cristal rouge.
+      // Seul l'aspect change : le type économique reste `kind`.
+      if (this.game.mode === 'hardcore') drop.visual = 'redCrystal';
+      this.drops.push(drop);
     }
 
     /** Dégâts infligés à une troupe, un bâtiment ou la forteresse. */
@@ -633,6 +637,24 @@
         o.dead = true;
 
         this.puff(o.x, o.y, '#e8c9a0', 4);
+
+        // FLAQUE D'HUILE DU BOMBARDIER
+        if (o.type === 'bombardier') {
+          const cfg = B.troops.bombardier.deathPuddle;
+
+          // Créer une flaque à la position de sa mort
+          this.addPuddle(o.x, o.y, {
+            r: cfg.radius,
+            dmg: cfg.damage,
+            tick: cfg.tick,
+            duration: cfg.duration,
+            slow: cfg.slow
+          });
+
+          // Effet visuel au moment de la chute
+          this.puff(o.x, o.y, '#555555', 10);
+          this.spark(o.x, o.y, '#ffb347');
+        }
 
         // Récolteur transportant des ressources
         if (o.type === 'recolteur' && o.cargo) {
@@ -835,22 +857,28 @@
       this.gained[drop.type] += v;
 
       // Affichage du gain
+      const red = drop.visual === 'redCrystal';
+
       this.float(
         drop.x,
         drop.y - 8,
         '+' + v,
-        drop.type === 'crystal'
-          ? '#6fe3f5'
-          : '#d7dde3'
+        red
+          ? '#ff6b6b'
+          : drop.type === 'crystal'
+            ? '#6fe3f5'
+            : '#d7dde3'
       );
 
       // Effet visuel
       this.spark(
         drop.x,
         drop.y,
-        drop.type === 'crystal'
-          ? '#6fe3f5'
-          : '#ffffff'
+        red
+          ? '#ff6b6b'
+          : drop.type === 'crystal'
+            ? '#6fe3f5'
+            : '#ffffff'
       );
     }
 

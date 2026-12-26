@@ -255,10 +255,40 @@
   }
 
   /* ================================== Carte ================================== */
+  // =====================================
+  // POSITION DE LA FORTERESSE SUR LA CARTE
+  // =====================================
+
+  // Une position indépendante pour chaque mode
   const defaultStore = {
-    get() { try { return +localStorage.getItem('wf_map_fort') || 0; } catch (e) { return 0; } },
-    set(v) { try { localStorage.setItem('wf_map_fort', String(v)); } catch (e) { /* ignore */ } },
+
+    get(mode = 'normal') {
+
+      const key = mode === 'hardcore'
+        ? 'wf_map_fort_hardcore'
+        : 'wf_map_fort';
+
+      try {
+        return +localStorage.getItem(key) || 0;
+      } catch (e) {
+        return 0;
+      }
+    },
+
+    set(v, mode = 'normal') {
+
+      const key = mode === 'hardcore'
+        ? 'wf_map_fort_hardcore'
+        : 'wf_map_fort';
+
+      try {
+        localStorage.setItem(key, String(v));
+      } catch (e) {
+        // Stockage indisponible
+      }
+    }
   };
+
 
   class WorldMap {
     constructor(host, opts) {
@@ -297,6 +327,8 @@
     /** o : { unlocked (dernier niveau débloqué), th (niveau de l'hôtel de ville), selected? } */
     show(o) {
       const lay = this.layout;
+      // Mode actuellement affiché
+      this.mode = o?.mode || 'normal';
       this.unlocked = clamp((o && o.unlocked) || 1, 1, lay.n);
       this.th = (o && o.th) || 1;
       this.selected = (o && o.selected) || null;
@@ -306,8 +338,15 @@
       this.levelStars = o.levelStars || {};
 
       // d'où part la forteresse ? (dernière position mémorisée, jamais au-delà du dernier niveau débloqué)
-      let from = this.store.get();
-      if (!(from >= 1)) from = this.unlocked;
+      // Position enregistrée pour ce mode
+      let from = this.store.get(this.mode);
+
+      // Si aucune position n'est enregistrée, placer directement la forteresse au niveau débloqué.
+      if (!(from >= 1)) {
+        from = this.unlocked;
+      }
+
+      // Éviter les positions invalides
       from = clamp(from, 1, this.unlocked);
       const f = this.fort;
       f.level = from;
@@ -318,7 +357,7 @@
       // dans la direction du chemin au chargement
       f.angle = directionAt(lay, f.dist);
       if (from < this.unlocked) { f.target = this._rest(this.unlocked); f.delay = 1.0; }
-      else { f.target = null; this.store.set(from); }
+      else { f.target = null; this.store.set(from, this.mode); }
       this.puffs.length = 0; this.popT = 0;
 
       const fp = pointAt(lay, f.dist);
@@ -426,13 +465,13 @@
           f.dist = Math.min(f.target, f.dist + WALK_SPEED * dt);
           f.walk = Math.min(1, f.walk + dt * 4);
           const lv = this._levelAt(f.dist);
-          if (lv > f.level) { f.level = lv; this.store.set(lv); this.popNo = lv; this.popT = 1; }
+          if (lv > f.level) { f.level = lv; this.store.set(lv, this.mode); this.popNo = lv; this.popT = 1; }
           this.puffAcc += dt;
           if (this.puffAcc > 0.11) { // poussière derrière les pattes
             this.puffAcc = 0; const p = pointAt(lay, f.dist);
             this.puffs.push({ x: p.x + (Math.random() - 0.5) * 22, y: p.y + 4 + Math.random() * 6, a: 0 });
           }
-          if (f.dist >= f.target) { f.target = null; f.level = this.unlocked; this.store.set(this.unlocked); }
+          if (f.dist >= f.target) { f.target = null; f.level = this.unlocked; this.store.set(this.unlocked, this.mode); }
         }
       } else f.walk = Math.max(0, f.walk - dt * 5);
 

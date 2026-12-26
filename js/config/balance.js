@@ -2,8 +2,7 @@
  * balance.js — TOUS les chiffres d'équilibrage du jeu sont ici.
  * (stats de base, courbes de croissance, coûts, butin, hôtel de ville...)
  *
- * Règle clé : les monstres gagnent 1 niveau par vague -> 30 niveaux de monstres
- * sur l'ensemble du jeu, ce qui correspond au niveau max des troupes/bâtiments.
+ * Règle clé : les monstres gagnent 1 niveau par vague
  */
 (function (WF) {
   'use strict';
@@ -23,17 +22,17 @@
 
   };
 
-  /** Multiplicateur de stats (PV, dégâts) pour un niveau donné : +15 % du niveau 1 par niveau. */
-  B.growth = (lvl) => 1 + 0.15 * (lvl - 1);
+  /** Multiplicateur de stats (PV, dégâts) pour un niveau donné : +14 % du niveau 1 par niveau. */
+  B.growth = (lvl) => 1 + 0.14 * (lvl - 1);
 
   /* ------------------------- Hôtel de ville / forteresse ------------------------- */
   B.TH = {
     // Index 0 = forteresse niv. 1, index 4 = forteresse niv. 5
     slots: [3, 4, 5, 6, 7],           // bâtiments disponibles
     capacity: [6, 8, 12, 16, 20],    // troupes maximales
-    maxUnitLevel: [6, 12, 18, 24, 30], // niveau max commun troupes/bâtiments
-    hp: [900, 1250, 1650, 2050, 2400], // PV, progression proposée
-    // Prix proposés pour passer au niveau suivant : 1->2, 2->3, 3->4, 4->5
+    maxUnitLevel: [6, 12, 18, 24, 30], // niveau max troupes/bâtiments
+    hp: [900, 1250, 1650, 2050, 2400], // PV forteresse
+    // Prix pour passer au niveau suivant  (forteresse) : 1->2, 2->3, 3->4, 4->5
     upgrade: [
       { scrap: 220, crystal: 220 },
       { scrap: 450, crystal: 450 },
@@ -47,8 +46,7 @@
     lancier: {
       name: 'Lancier', 
       desc: 'Tient la ligne de front et protège la forteresse.',
-      hp: 90, dmg: 9, interval: 0.8, range: 20, speed: 52, aggro: 85, leash: 190,
-      radius: 6.5, costMul: 1.2,
+      hp: 90, dmg: 9, armored: true, interval: 0.8, range: 20, speed: 52, aggro: 85, leash: 190, armor: 0.3, radius: 6.5, costMul: 1.2,
     },
     arbaletier: {
       name: 'Arbalétier', 
@@ -86,11 +84,6 @@
       impactRings: 2,        // Ondes de choc
       impactShake: 0.25,     // Tremblement de l'écran
 
-      // // ANIMATIONS =========================
-      // wingTrailCount: 30,  // Nombre de traits derrière chaque aile
-      // wingTrailLength: 14,// Longueur des traits
-      // wingTrailAlpha: 0.55,// Transparence des traits
-
       //fil d'air des ailes
       wingParticleInterval: 0.01, // Fréquence d'apparition
       wingParticleLifetime: 0.65, // Durée de vie
@@ -110,6 +103,18 @@
       smokeAlpha: 0.55,         // Opacité initiale
       smokeDrift: 12,           // Vitesse de dérive
       smokeSpread: 5,           // Dispersion aléatoire
+
+      // =====================================
+      // FLAQUE D'HUILE À LA MORT
+      // =====================================
+
+      deathPuddle: {
+        radius: 35,       // Rayon de la flaque
+        damage: 15,        // Dégâts par application
+        tick: 0.5,        // Intervalle entre les dégâts
+        duration: 6,      // Durée de vie en secondes
+        slow: 0.5,       // Ralentissement des ennemis
+      },
 
       unlockTH: 4,
       costMul: 1.2,
@@ -167,31 +172,30 @@
   /* ------------------------ Bâtiments défensifs (déplaçables) --------------------- */
   B.buildings = {
     canon: {
-      name: 'Canon', desc: 'Gros dégâts à distance.',
-      hp: 190, dmg: 30, interval: 2.0, range: 185, splash: 26, radius: 16,
+      name: 'Canon', 
+      desc: 'Gros dégâts à distance.',
+      hp: 190, regen: 0.01, dmg: 30, interval: 2.0, range: 185, splash: 26, radius: 16,
       buildCost: 45, costMul: 1.2,
     },
     huile: {
-      name: 'Lance-huile', desc: 'Nappe d\u2019huile brûlante : dégâts continus (ignore l\u2019armure) et ralentit.',
-      hp: 160, dmg: 10, tick: 0.5, duration: 3, interval: 2.6, range: 125, puddle: 34, slow: 0.45,
+      name: 'Lance-huile', 
+      desc: 'Nappe d\u2019huile brûlante : dégâts continus (ignore l\u2019armure) et ralentit.',
+      hp: 160, regen: 0.01, dmg: 10, tick: 0.5, duration: 3, interval: 2.6, range: 125, puddle: 34, slow: 0.45,
       radius: 36, buildCost: 60, costMul: 1.2,
     },
     rempart: {
-      name: 'Rempart', desc: 'Mur très résistant qui attire les attaques ennemies.',
+      name: 'Rempart', 
+      desc: 'Mur très résistant qui attire les attaques ennemies.',
       hp: 720, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 1.2,
     },
-
-    // ---------------------------------------------------------------------------
-    // MORTIER — tire un obus en cloche : gros dégâts sur une large zone, mais lent,
-    // et incapable de toucher les ennemis collés à lui (portée minimale).
-    // Tous les réglages du mortier sont ici ; rien n'est codé en dur ailleurs.
-    // ---------------------------------------------------------------------------
     mortier: {
-      name: 'Mortier', desc: 'Obus en cloche : gros dégâts sur une large zone, mais tir lent. Ne touche pas les ennemis trop proches.',
+      name: 'Mortier', 
+      desc: 'Tir longue portée, gros dégâts sur une large zone. Ne touche pas les ennemis trop proches.',
       unlockTH: 3,        // niveau d'hôtel de ville requis pour le construire
 
       // --- Combat ---
       hp: 150,            // PV au niveau 1 (x B.growth par niveau)
+      regen: 0.01,        // regen
       dmg: 25,            // dégâts de l'explosion au niveau 1 (x B.growth par niveau) — le canon : 30
       interval: 6.0,      // secondes entre deux tirs — le canon : 2.0
       range: 335,         // portée maximale 
@@ -206,7 +210,6 @@
       muzzleOffset: 17,   // distance entre le centre du bâtiment et la bouche du tube (vers le haut)
       targetMarker: true, // affiche un cercle de zone d'impact au sol pendant le vol
 
-      // --- Divers ---
       radius: 16, buildCost: 75, costMul: 1.2,
     },
   };
@@ -233,7 +236,7 @@
     },
     artilleur: {
       name: 'Artilleur cuirassé', kind: 'ranged', armored: true,
-      hp: 85, dmg: 15, interval: 2.1, speed: 26, range: 130, radius: 10, armor: 0.3, drop: 'scrap', projSpeed: 150,
+      hp: 85, dmg: 15, interval: 2.1, speed: 26, range: 130, radius: 10, armor: 0.25, drop: 'scrap', projSpeed: 150,
     },
     boss: {
       name: 'Colosse', kind: 'boss', armored: true,
@@ -245,18 +248,20 @@
   /* ------------------------------ Coûts et récompenses ---------------------------- */
   /** Coût (cristaux) pour faire passer un type de troupe de `lvl` à `lvl+1`. */
   B.troopUpgradeCost = (type, lvl) => ({
-    crystal: Math.round(10 * Math.pow(1.14, lvl - 1) * B.troops[type].costMul),
+    crystal: Math.round(10 * Math.pow(1.2, lvl - 1) * B.troops[type].costMul),
   });
   /** Coût (bouts de ferraille) pour améliorer un bâtiment de `lvl` à `lvl+1`. */
   B.buildingUpgradeCost = (type, lvl) => ({
-    scrap: Math.round(14 * Math.pow(1.14, lvl - 1) * B.buildings[type].costMul),
+    scrap: Math.round(14 * Math.pow(1.2, lvl - 1) * B.buildings[type].costMul),
   });
   /** Coût de construction d'un nouveau bâtiment, qui démarre au niveau `startLvl`. */
-  B.buildCost = (type, startLvl) => Math.round(B.buildings[type].buildCost * Math.pow(1.14, startLvl - 1));
+  B.buildCost = (type, startLvl) => Math.round(B.buildings[type].buildCost * Math.pow(1.2, startLvl - 1));
 
   /** Valeur d'un butin laissé par un monstre de niveau `lvl`. */
   B.dropValue = (kind, lvl) => (kind === 'crystal' ? 2 + Math.floor(lvl * 0.45) : 4 + Math.floor(lvl * 1.3));
 
+
+  
   /** Bonus de fin de niveau. */
   // Multiplicateur selon les étoiles obtenues
   B.STAR_REWARD_MULTIPLIERS = {
@@ -299,12 +304,8 @@
 
   
 
-  // =====================================================
-  // CAPACITÉS SPÉCIALES
-  // =====================================================
-
-  // Niveau maximum des capacités
-  B.ABILITY_MAX_LEVEL = 5;
+  // CAPACITÉS SPÉCIALES ============================== 
+  B.ABILITY_MAX_LEVEL = 5; // Niveau maximum des capacités
 
   // Configuration des capacités
   B.abilities = {
@@ -314,18 +315,16 @@
       unlockTH: 5, // Débloqué au TH niveau 5
       desc: 'Tir de canon infligeant de lourds dégâts (x2 sur les boss).',
       icon: `<img src="visuels/Bombardement.png" class="ability-icon">`.trim(),   
-      cooldown: 10, // Recharge en secondes    
+      cooldown: 13, // Recharge en secondes    
       damage: 320, // Dégâts de base    
       damagePerLevel: 80, // Dégâts supplémentaires par niveau    
       radius: 65, // Rayon de l'explosion      
       upgradeCost: 120, // Coût de la première amélioration
       bossDamageMultiplier: 2, //degat x2 sur les boss
-
       projectileSpeed: 240,  // Vitesse du boulet
       projectileRadius: 11,  // Taille du boulet
       muzzleDistance: 65,    // Distance entre le canon et sa bouche
       flightHeight: 22,      // Hauteur visuelle de la trajectoire
-
       impactParticles: 24,   // Nombre de particules de fumée
       impactShake: 0.8,      // Intensité du tremblement
       impactRings: 3,        // Nombre d'ondes de choc
@@ -336,21 +335,11 @@
       unlockTH: 1, // Disponible dès le départ
       desc: 'Cadence de tir des batiments X2',
       icon: `<img src="visuels/Overide.png" class="ability-icon">`.trim(),
-
       cooldown: 20,
-
-      // Durée au niveau 1
-      duration: 10,
-
-      // Durée supplémentaire par niveau
-      durationPerLevel: 1,
-
-      // Multiplicateur de cadence
-      fireRateMultiplier: 2,
-
-      // Multiplicateur de fumée
-      smokeMultiplier: 3,
-
+      duration: 10, // Durée au niveau 1
+      durationPerLevel: 1, // Durée supplémentaire par niveau
+      fireRateMultiplier: 2, // Multiplicateur de cadence    
+      smokeMultiplier: 3, // Multiplicateur de fumée
       upgradeCost: 60
     },
 
@@ -359,16 +348,11 @@
       unlockTH: 3, // Débloqué au TH niveau 3
       desc: 'Multiplie les ressources rapportées',
       icon: `<img src="visuels/Harvester-boost.png" class="ability-icon">`.trim(),
-
       cooldown: 10,
-
       duration: 15,
       durationPerLevel: 1,
-
-      // Multiplicateur de ressources
-      lootMultiplier: 2,
+      lootMultiplier: 2, // Multiplicateur de ressources
       lootMultiplierPerLevel: 0.5,
-
       upgradeCost: 85
     }
 

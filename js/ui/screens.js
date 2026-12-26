@@ -6,7 +6,84 @@
   'use strict';
   const B = WF.Balance, L = WF.Levels, U = WF.Utils;
   const $ = (id) => document.getElementById(id);
-  const costHtmlAbility = (cost, g) => `<span class="cost${g.canAfford(cost) ? '' : ' bad'}">${cost.crystal || 0} <i class="ico ico-crystal"></i>`;
+
+
+
+  // =====================================
+  // AFFICHAGE DES RESSOURCES SELON LE MODE
+  // =====================================
+
+  function updateCurrencyDisplay(g, scrapId, crystalId) {
+
+    const scrap = $(scrapId);
+    const crystal = $(crystalId);
+
+    if (!scrap || !crystal) return;
+
+    const hardcore = g.mode === 'hardcore';
+
+    // En Hardcore, masquer la ferraille
+    scrap.closest('.res')?.classList.toggle(
+      'hidden',
+      hardcore
+    );
+
+    // La deuxième ressource affiche les cristaux rouges
+    crystal.textContent = U.fmt(
+      hardcore
+        ? g.stock.redCrystal
+        : g.stock.crystal
+    );
+
+    // Ressource normale
+    scrap.textContent = U.fmt(g.stock.scrap);
+
+    // Modifier l'apparence de l'icône
+    const icon = crystal.parentElement.querySelector('.ico');
+
+    if (icon) {
+      icon.classList.toggle('ico-crystal', !hardcore);
+      icon.classList.toggle('ico-redCrystal', hardcore);
+    }
+  }
+  
+
+
+  // =====================================
+  // AFFICHAGE DES COÛTS
+  // =====================================
+
+  const costHtmlAbility = (cost, g) => {
+
+    // Convertir le coût selon le mode
+    const converted = WF.Economy.displayCost(
+      cost,
+      g.mode
+    );
+
+    const bad = g.canAfford(cost) ? '' : ' bad';
+
+    // Hardcore : cristaux rouges
+    if (g.mode === 'hardcore') {
+
+      return `
+        <span class="cost${bad}">
+          ${U.fmt(converted.redCrystal || 0)}
+          <i class="ico ico-redCrystal"></i>
+        </span>
+      `;
+    }
+
+    // Normal : cristaux classiques
+    return `
+      <span class="cost${bad}">
+        ${U.fmt(converted.crystal || 0)}
+        <i class="ico ico-crystal"></i>
+      </span>
+    `;
+  };
+
+
 
   const Screens = {
     init(app) {
@@ -48,7 +125,21 @@
         <!-- Barre de navigation de la carte, au-dessus du canvas -->
                 <!-- Navigation principale de la carte -->
         <nav class="map-actions">
-          <button class="btn alt" data-act="maptroops">Troupes</button>
+          <button
+            type="button"
+            id="hardcore-toggle"
+            class="hardcore-toggle"
+            data-act="hardcore"
+            role="switch"
+            aria-checked="false"
+            aria-label="Activer le mode Hardcore"
+          >
+            <span class="hardcore-toggle-track">
+              <span class="hardcore-toggle-thumb">
+                <img src="visuels/Skull.png" alt="">
+              </span>
+            </span>
+          </button>
           <button class="btn alt" data-act="abilities">Capacités</button>
           <button class="btn alt little" data-act="maphelp"><img src="visuels/info.png" class="btn-icon"></button>
           <button class="btn alt little" data-act="mapshop"><img src="visuels/cart.png" class="btn-icon"></button>
@@ -89,6 +180,14 @@
       const b = e.target.closest('[data-act]'); if (!b) return;
       const app = this.app, d = b.dataset;
       switch (d.act) {
+        case 'hardcore-cancel':
+          this.hideModal();
+          break;
+
+        case 'hardcore-confirm':
+          this.hideModal();
+          app.confirmHardcoreQuit();
+          break;
         case 'map': this.showMap(); break;
         case 'play': if (+d.level <= app.game.unlocked) app.startLevel(+d.level); break;
         case 'title': this.showTitle(); break;
@@ -104,8 +203,12 @@
           this.showAbilities();
           break;
 
-        case 'maptroops':
-          this.showMapTroops();
+        case 'hardcore':
+          this.app.switchMode(
+            this.app.mode === 'hardcore'
+              ? 'normal'
+              : 'hardcore'
+          );
           break;
 
         case 'maphelp':
@@ -177,9 +280,73 @@
     },
 
     showMap() {
-      this.hideAll(); this.app.setState('map');
+
+      this.hideAll();
+      this.app.setState('map');
+
+      // =====================================
+      // DONNÉES DU JOUEUR
+      // =====================================
+
+      // Déclarer g AVANT de l'utiliser
       const g = this.app.game;
-      $('map-scrap').textContent = U.fmt(g.stock.scrap); $('map-crystal').textContent = U.fmt(g.stock.crystal);
+
+      // =====================================
+      // AFFICHAGE DES RESSOURCES
+      // =====================================
+
+      this.refreshMapResources();
+
+      // =====================================
+      // APPARENCE DE LA CARTE
+      // =====================================
+
+      // Activer les bordures rouges en Hardcore
+      this.map.classList.toggle(
+        'hardcore',
+        g.mode === 'hardcore'
+      );
+
+
+      // =====================================
+      // ÉTAT DU TOGGLE HARDCORE
+      // =====================================
+
+      const hardcoreToggle = $('hardcore-toggle');
+
+      if (hardcoreToggle) {
+
+        const hardcore = g.mode === 'hardcore';
+
+        // Mettre à jour l'accessibilité
+        hardcoreToggle.setAttribute(
+          'aria-checked',
+          String(hardcore)
+        );
+
+        hardcoreToggle.setAttribute(
+          'aria-label',
+          hardcore
+            ? 'Désactiver le mode Hardcore'
+            : 'Activer le mode Hardcore'
+        );
+
+        // Déclencher la transition après le retour de la carte
+        requestAnimationFrame(() => {
+
+          requestAnimationFrame(() => {
+
+            hardcoreToggle.classList.toggle(
+              'active',
+              hardcore
+            );
+
+          });
+
+        });
+      }
+
+      
       // la page carte a son propre canvas : plein cadre, sans marges ni défilement DOM
       Object.assign(this.map.style, { padding: '0', overflow: 'hidden' });
       if (getComputedStyle(this.map).position === 'static') this.map.style.position = 'relative';
@@ -197,8 +364,10 @@
         unlocked: Math.min(g.unlocked, L.LEVEL_COUNT),
         completed: g.completed,
 
-        // Étoiles obtenues sur les niveaux
         levelStars: g.levelStars || {},
+
+        // Mode de jeu actif
+        mode: g.mode,
 
         th: g.th
       });
@@ -210,15 +379,18 @@
       const g = this.app.game;
 
       // Ressources de la carte
-      $('map-scrap').textContent = U.fmt(g.stock.scrap);
-      $('map-crystal').textContent = U.fmt(g.stock.crystal);
+      updateCurrencyDisplay(
+        g,
+        'map-scrap',
+        'map-crystal'
+      );
 
       // Ressources des pages secondaires
-      const scrap = $('page-scrap');
-      const crystal = $('page-crystal');
-
-      if (scrap) scrap.textContent = U.fmt(g.stock.scrap);
-      if (crystal) crystal.textContent = U.fmt(g.stock.crystal);
+      updateCurrencyDisplay(
+        g,
+        'page-scrap',
+        'page-crystal'
+      );
     },
 
     // Utilise la modale existante, sans s'opposer au clic d'ouverture des niveaux.
@@ -461,6 +633,18 @@
 
       const done = g.completed[n];
       const final = n >= L.LEVEL_COUNT;
+
+
+      // =====================================
+      // REJOUABILITÉ DU NIVEAU
+      // =====================================
+
+      // Un niveau Hardcore terminé ne peut plus être rejoué.
+      const replayLocked =
+        g.mode === 'hardcore' &&
+        !!done;
+
+
       $('modal-box').innerHTML = `
         <p class="tiny" style="margin:0">${r.name}</p>
         <h2 style="margin:2px 0">Niveau ${n}</h2>
@@ -482,7 +666,16 @@
 
 
         <p>Monstres de niveau <b>${first}</b> à <b>${last}</b></p>
-        <div class="stack"><button class="btn primary" data-act="play" data-level="${n}">${done ? 'Rejouer' : 'Jouer'}</button><button class="btn alt" data-act="closelevel">Fermer</button></div>${done ? '<p class="tiny">Rejoue ce niveau pour récolter des ressources.</p>' : ''}`;
+        <div class="stack">${replayLocked
+        ? `<button class="btn primary off" disabled>
+            🔒 Niveau terminé
+          </button>`
+        : `<button class="btn primary"
+            data-act="play"
+            data-level="${n}">
+            ${done ? 'Rejouer' : 'Jouer'}
+          </button>`
+      }<button class="btn alt" data-act="closelevel">Fermer</button></div>${done ? '<p class="tiny">Rejoue ce niveau pour récolter des ressources.</p>' : ''}`;
       this._levelShownAt = performance.now();
       this.modal.classList.remove('hidden');
     },
@@ -493,7 +686,29 @@
     updateHud() {
       const app = this.app, g = app.game, b = app.battle, h = this.hud, c = this.cache;
       const set = (k, el, v) => { if (c[k] !== v) { c[k] = v; el.textContent = v; } };
-      set('scrap', h.scrap, U.fmt(g.stock.scrap)); set('crystal', h.crystal, U.fmt(g.stock.crystal));
+      const hardcore = g.mode === 'hardcore';
+      // Masquer la ferraille en Hardcore
+      h.scrap.closest('.res')?.classList.toggle(
+        'hidden',
+        hardcore
+      );
+      // Mettre à jour les valeurs
+      set('scrap', h.scrap, U.fmt(g.stock.scrap));
+      set(
+        'crystal',
+        h.crystal,
+        U.fmt(
+          hardcore
+            ? g.stock.redCrystal
+            : g.stock.crystal
+        )
+      );
+      // Modifier l'icône de la monnaie
+      const icon = h.crystal.parentElement.querySelector('.ico');
+      if (icon) {
+        icon.classList.toggle('ico-crystal', !hardcore);
+        icon.classList.toggle('ico-redCrystal', hardcore);
+      }
       this.updateBossBar(b);
       if (!b) return;
       set('lvl', h.level, `${app.levelNo} · ${L.name(app.levelNo)}`);
@@ -516,6 +731,8 @@
       // if (c.auto !== auto) { c.auto = auto; h.auto.classList.toggle('on', auto); h.auto.textContent = 'Récolte ' + (auto ? 'auto' : 'manuelle'); }
     },
 
+    
+
     /** Barre de vie du boss : visible uniquement tant qu'un boss est en vie. N'écrit dans le DOM que si ça change. */
     updateBossBar(b) {
       const c = this.cache, boss = b && b.enemies.find((e) => e.isBoss && !e.dead);
@@ -526,6 +743,51 @@
       const label = `${(boss.def && boss.def.name) || 'Colosse'} · niv. ${boss.level}`;
       if (c.bossLabel !== label) { c.bossLabel = label; this.bossLabel.textContent = label; }
     },
+
+
+
+
+    // =====================================
+    // AVERTISSEMENT D'ABANDON HARDCORE
+    // =====================================
+
+    showHardcoreQuitWarning() {
+
+      $('modal-box').innerHTML = `
+        <h2 class="bad">⚠ Abandonner la série ?</h2>
+
+        <p>
+          Tu es actuellement dans une vague Hardcore.
+        </p>
+
+        <p>
+          Si tu quittes maintenant, toute ta progression
+          Hardcore sera définitivement perdue.
+        </p>
+
+        <div class="stack">
+
+          <button
+            class="btn primary"
+            data-act="hardcore-cancel">
+            Continuer la partie
+          </button>
+
+          <button
+            class="btn danger"
+            data-act="hardcore-confirm">
+            Abandonner la série
+          </button>
+
+        </div>
+      `;
+
+      this._levelShownAt = performance.now();
+      this.modal.classList.remove('hidden');
+    },
+
+
+
 
     /* ------------------------------ Résultat / messages ------------------------------ */
     showResult(type, res) {
@@ -549,11 +811,63 @@
           <div class="gain"><span><i class="ico ico-scrap"></i> +${U.fmt(res.gained.scrap)}</span><span><i class="ico ico-crystal"></i> +${U.fmt(res.gained.crystal)}</span></div>
           <p class="tiny">dont bonus de fin de niveau : ${res.bonus.scrap} ferraille · ${res.bonus.crystal} cristaux</p>
           <div class="stack">${last ? '' : '<button class="btn primary" data-act="next">Niveau suivant →</button>'}<button class="btn alt" data-act="tomap">Carte</button></div>`;
+
       } else {
-        h = `<h2 class="bad">La forteresse est tombée</h2>
-          <p>Les ressources récoltées sont conservées : améliore tes défenses et réessaie.</p>
-          <div class="gain"><span><i class="ico ico-scrap"></i> +${U.fmt(res.gained.scrap)}</span><span><i class="ico ico-crystal"></i> +${U.fmt(res.gained.crystal)}</span></div>
-          <div class="stack"><button class="btn primary" data-act="retry">Réessayer</button><button class="btn alt" data-act="tomap">Carte</button></div>`;
+        if (app.mode === 'hardcore') {
+
+          // =====================================
+          // DÉFAITE HARDCORE
+          // =====================================
+
+          h = `
+            <h2 class="bad">💀 Série Hardcore terminée</h2>
+            <p>
+              Ta forteresse a été détruite.
+              Retour au niveau 1.
+            </p>
+            <p class="note">
+              Ta progression du mode Normal est conservée.
+            </p>
+            <div class="stack">
+              <button
+                class="btn primary"
+                data-act="tomap">
+                Recommencer une série
+              </button>
+            </div>
+          `;
+
+        } else {
+
+          // =====================================
+          // DÉFAITE NORMALE
+          // =====================================
+          h = `
+            <h2 class="bad">La forteresse est tombée</h2>
+            <p>
+              Les ressources récoltées sont conservées :
+              améliore tes défenses et réessaie.
+            </p>
+            <div class="gain">
+              <span>
+                <i class="ico ico-scrap"></i>
+                +${U.fmt(res.gained.scrap)}
+              </span>
+              <span>
+                <i class="ico ico-crystal"></i>
+                +${U.fmt(res.gained.crystal)}
+              </span>
+            </div>
+            <div class="stack">
+              <button class="btn primary" data-act="retry">
+                Réessayer
+              </button>
+              <button class="btn alt" data-act="tomap">
+                Carte
+              </button>
+            </div>
+          `;
+        }
       }
       $('modal-box').innerHTML = h;
       this.modal.classList.remove('hidden');
