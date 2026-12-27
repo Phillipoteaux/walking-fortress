@@ -23,7 +23,17 @@
   };
 
   /** Multiplicateur de stats (PV, dégâts) pour un niveau donné : +14 % du niveau 1 par niveau. */
+  // Gentils
   B.growth = (lvl) => 1 + 0.14 * (lvl - 1);
+
+ // Mechants
+  B.ENEMY_HP_GROWTH = 0.1; // Augmentation des PV par niveau
+  B.ENEMY_DMG_GROWTH = 0.13; // Augmentation des dégâts par niveau
+  B.ENEMY_DAMAGE_MULTIPLIER = 0.85; // Multiplicateur de dégâts des monstres
+  B.enemyHpGrowth = (lvl) => // Calcul de la progression des PV
+    1 + B.ENEMY_HP_GROWTH * (lvl - 1);
+  B.enemyDmgGrowth = (lvl) => // Calcul de la progression des dégâts
+    1 + B.ENEMY_DMG_GROWTH * (lvl - 1);
 
   /* ------------------------- Hôtel de ville / forteresse ------------------------- */
   B.TH = {
@@ -46,18 +56,39 @@
     lancier: {
       name: 'Lancier', 
       desc: 'Tient la ligne de front et protège la forteresse.',
-      hp: 90, dmg: 9, armored: true, interval: 0.8, range: 20, speed: 52, aggro: 85, leash: 190, armor: 0.3, radius: 6.5, costMul: 1.2,
+      hp: 90, 
+      dmg: 9, 
+      armored: true, 
+      interval: 0.8, 
+      range: 20, 
+      speed: 52, 
+      aggro: 85, 
+      leash: 190, 
+      armor: 0.3, 
+      radius: 6.5, 
+      costMul: 1.2,
     },
     arbaletier: {
       name: 'Arbalétier', 
       desc: 'Tire à distance.',
-      hp: 42, dmg: 13, interval: 1.1, range: 145, speed: 60, projSpeed: 320,
-      radius: 6, costMul: 1.2,
+      hp: 42, 
+      dmg: 13, 
+      interval: 1.1, 
+      range: 145, 
+      speed: 60, 
+      projSpeed: 320,
+      radius: 6, 
+      costMul: 1.2,
     },
     recolteur: {
       name: 'Récolteur', 
       desc: 'Ramasse le butin laissé au sol par les monstres.',
-      hp: 38, dmg: 0, speed: 220, radius: 6, costMul: 1.2,
+      hp: 38, 
+      dmg: 0, 
+      speed: 220, 
+      speedPerLevel: 0.1,
+      radius: 6, 
+      costMul: 1.2,
     },
     bombardier: {
       name: 'Bombardier',
@@ -293,8 +324,15 @@
   B.extraction = (k) => ({ every: 6, scrap: 1 + Math.floor(k * 0.25), crystal: 1 + Math.floor(k * 0.25) });
 
   /** Stats (PV, dégâts) d'une troupe / d'un bâtiment à un niveau donné. */
-  B.troopStats = (type, lvl) => ({ hp: B.troops[type].hp * B.growth(lvl), dmg: B.troops[type].dmg * B.growth(lvl) });
-  B.buildingStats = (type, lvl) => ({ hp: B.buildings[type].hp * B.growth(lvl), dmg: (B.buildings[type].dmg || 0) * B.growth(lvl) });
+  B.troopStats = (type, lvl) => ({ 
+    hp: B.troops[type].hp * B.growth(lvl), 
+    dmg: B.troops[type].dmg * B.growth(lvl),
+    speed: B.troops[type].speed * B.growth(lvl) 
+  });
+  B.buildingStats = (type, lvl) => ({ 
+    hp: B.buildings[type].hp * B.growth(lvl), 
+    dmg: (B.buildings[type].dmg || 0) * B.growth(lvl) 
+  });
 
   /** Part remboursée quand on supprime un bâtiment. */
   B.REFUND_RATIO = 0.5;

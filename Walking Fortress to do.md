@@ -11,14 +11,16 @@
 
 \- augmenter la taille d'affichage des crit
 
+\- l'upgrade d'hdv fait automatiquement avoir 2 etoiles
+
 \- Ajouter un menu sur la page carte en bas (en cours) : 
     - bouton boutique
     - bouton "?" pour comment jouer (a mettre dans le menu de pause)
-    - bouton mode difficile
 
 \- Mode difficile : 
-    - Revoir wording nv hardcore
-    - modale alerte ne s'affiche plus
+    - Ajouter le meilleur score obtenu
+    - Système de bonus / boost (ex: degats troupes + 10%) a chaque boss ?
+
 
 
 **Medium priority :**

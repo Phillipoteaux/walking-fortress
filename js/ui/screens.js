@@ -181,11 +181,18 @@
       const app = this.app, d = b.dataset;
       switch (d.act) {
         case 'hardcore-cancel':
+          // Reprendre la simulation
+          app.hardcoreQuitWarning = false;
+          // Fermer la modale
           this.hideModal();
           break;
 
         case 'hardcore-confirm':
+          // Supprimer l'état de confirmation
+          app.hardcoreQuitWarning = false;
+          // Fermer la modale
           this.hideModal();
+          // Réinitialiser la série Hardcore
           app.confirmHardcoreQuit();
           break;
         case 'map': this.showMap(); break;
@@ -495,85 +502,85 @@
     },
 
 
-    // page troupes
-    // Même présentation des coûts que les autres panneaux.
-    showMapTroops() {
+    // // page troupes
+    // // Même présentation des coûts que les autres panneaux.
+    // showMapTroops() {
 
-      const g = this.app.game;
+    //   const g = this.app.game;
 
-      let html = '<p class="note">Améliore tes troupes pour augmenter leurs statistiques et renforcer ta garnison.</p>';
+    //   let html = '<p class="note">Améliore tes troupes pour augmenter leurs statistiques et renforcer ta garnison.</p>';
 
-      for (const type of B.troopOrder) {
+    //   for (const type of B.troopOrder) {
 
-        // =====================================
-        // INFORMATIONS DE LA TROUPE
-        // =====================================
+    //     // =====================================
+    //     // INFORMATIONS DE LA TROUPE
+    //     // =====================================
 
-        const troop = B.troops[type];
+    //     const troop = B.troops[type];
 
-        // Niveau actuel de la troupe
-        const lvl = g.troopLevels[type] || 1;
+    //     // Niveau actuel de la troupe
+    //     const lvl = g.troopLevels[type] || 1;
 
-        // Niveau maximum autorisé par la forteresse
-        const max = g.maxUnitLevel();
+    //     // Niveau maximum autorisé par la forteresse
+    //     const max = g.maxUnitLevel();
 
-        // Niveau de forteresse nécessaire
-        // 1 par défaut pour les troupes classiques
-        // 5 pour le bombardier
-        const unlockTH = troop.unlockTH || 1;
+    //     // Niveau de forteresse nécessaire
+    //     // 1 par défaut pour les troupes classiques
+    //     // 5 pour le bombardier
+    //     const unlockTH = troop.unlockTH || 1;
 
-        // Vérifier si la troupe est débloquée
-        const unlocked = g.th >= unlockTH;
+    //     // Vérifier si la troupe est débloquée
+    //     const unlocked = g.th >= unlockTH;
 
-        // Prix de l'amélioration
-        const cost = unlocked && lvl < max
-          ? B.troopUpgradeCost(type, lvl)
-          : null;
+    //     // Prix de l'amélioration
+    //     const cost = unlocked && lvl < max
+    //       ? B.troopUpgradeCost(type, lvl)
+    //       : null;
 
-        // =====================================
-        // AFFICHAGE DE LA CARTE
-        // =====================================
+    //     // =====================================
+    //     // AFFICHAGE DE LA CARTE
+    //     // =====================================
 
-        html += `<div class="card${unlocked ? '' : ' troop-locked'}">
+    //     html += `<div class="card${unlocked ? '' : ' troop-locked'}">
 
-          <h4>
-            ${troop.name}
-            <span class="tag">Nv. ${lvl}/${max}</span>
-          </h4>
+    //       <h4>
+    //         ${troop.name}
+    //         <span class="tag">Nv. ${lvl}/${max}</span>
+    //       </h4>
 
-          <p>${troop.desc}</p>
+    //       <p>${troop.desc}</p>
 
-          ${
-            !unlocked
+    //       ${
+    //         !unlocked
 
-              // TROUPE VERROUILLÉE
-              ? `<span class="tag solo">
-                   🔒 Hôtel de ville niv. ${unlockTH}
-                 </span>`
+    //           // TROUPE VERROUILLÉE
+    //           ? `<span class="tag solo">
+    //                🔒 Hôtel de ville niv. ${unlockTH}
+    //              </span>`
 
-              // TROUPE DÉBLOQUÉE ET AMÉLIORABLE
-              : cost
+    //           // TROUPE DÉBLOQUÉE ET AMÉLIORABLE
+    //           : cost
 
-                ? `<button
-                     class="btn block"
-                     data-act="maptroop-up"
-                     data-type="${type}">
-                     Améliorer ${costHtmlAbility(cost, g)}
-                   </button>`
+    //             ? `<button
+    //                  class="btn block"
+    //                  data-act="maptroop-up"
+    //                  data-type="${type}">
+    //                  Améliorer ${costHtmlAbility(cost, g)}
+    //                </button>`
 
-                // TROUPE AU NIVEAU MAXIMUM
-                : `<p class="note">Niveau maximum</p>`
-          }
+    //             // TROUPE AU NIVEAU MAXIMUM
+    //             : `<p class="note">Niveau maximum</p>`
+    //       }
 
-        </div>`;
-      }
+    //     </div>`;
+    //   }
 
-      this.openMapPage(
-        'troops',
-        'Troupes',
-        html
-      );
-    },
+    //   this.openMapPage(
+    //     'troops',
+    //     'Troupes',
+    //     html
+    //   );
+    // },
 
     // PAGE AIDE
     showMapHelp() {
@@ -754,7 +761,7 @@
     showHardcoreQuitWarning() {
 
       $('modal-box').innerHTML = `
-        <h2 class="bad">⚠ Abandonner la série ?</h2>
+        <h2 class="bad">Abandonner la série ?</h2>
 
         <p>
           Tu es actuellement dans une vague Hardcore.
@@ -791,7 +798,25 @@
 
     /* ------------------------------ Résultat / messages ------------------------------ */
     showResult(type, res) {
-      const app = this.app, n = app.levelNo;
+
+      const app = this.app;
+      const n = app.levelNo;
+
+      // Mode actif
+      const hardcore = app.mode === 'hardcore';
+
+      // =====================================
+      // RÉCOMPENSES SELON LE MODE
+      // =====================================
+
+      const gained = hardcore
+        ? WF.Economy.convertReward(res.gained, 'hardcore')
+        : res.gained;
+
+      const bonus = hardcore
+        ? WF.Economy.convertReward(res.bonus || {}, 'hardcore')
+        : res.bonus;
+
       let h;
       if (type === 'victory') {
         const last = n >= L.LEVEL_COUNT;
@@ -808,8 +833,33 @@
           </div>
 
           <p>${last ? 'Le Colosse du Cratère est vaincu. Ta forteresse ambulante est imprenable !' : `${L.name(n)} est sécurisé. La forteresse peut repartir.`}</p>
-          <div class="gain"><span><i class="ico ico-scrap"></i> +${U.fmt(res.gained.scrap)}</span><span><i class="ico ico-crystal"></i> +${U.fmt(res.gained.crystal)}</span></div>
-          <p class="tiny">dont bonus de fin de niveau : ${res.bonus.scrap} ferraille · ${res.bonus.crystal} cristaux</p>
+          <div class="gain">
+            ${hardcore ? `
+              <span>
+                <i class="ico ico-redCrystal"></i>
+                +${U.fmt(gained.redCrystal || 0)}
+              </span>
+            ` : `
+              <span>
+                <i class="ico ico-scrap"></i>
+                +${U.fmt(gained.scrap || 0)}
+              </span>
+              <span>
+                <i class="ico ico-crystal"></i>
+                +${U.fmt(gained.crystal || 0)}
+              </span>
+            `}
+          </div>
+          <p class="tiny">
+            ${hardcore
+              ? `Dont bonus de fin de niveau :
+                ${U.fmt(bonus.redCrystal || 0)}
+                cristaux rouges`
+              : `Dont bonus de fin de niveau :
+                ${U.fmt(bonus.scrap || 0)} ferraille ·
+                ${U.fmt(bonus.crystal || 0)} cristaux`
+            }
+          </p>
           <div class="stack">${last ? '' : '<button class="btn primary" data-act="next">Niveau suivant →</button>'}<button class="btn alt" data-act="tomap">Carte</button></div>`;
 
       } else {
@@ -845,8 +895,7 @@
           h = `
             <h2 class="bad">La forteresse est tombée</h2>
             <p>
-              Les ressources récoltées sont conservées :
-              améliore tes défenses et réessaie.
+              Les ressources récoltées sont conservées. Rejoue des niveaux pour améliorer tes défenses.
             </p>
             <div class="gain">
               <span>

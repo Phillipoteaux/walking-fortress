@@ -11,6 +11,7 @@
 
   const App = {
     mode: 'normal',
+    hardcoreQuitWarning: false,
     state: 'title', game: null, battle: null, travel: null, renderer: null,
     levelNo: 1, speed: 1, selectedSlot: null, time: 0, last: 0, saveT: 0, hinted: false, aimingAbility: false, TARGET_FPS: 45,
 
@@ -407,6 +408,10 @@
         return;
       }
 
+
+      // Réinitialiser la confirmation d'abandon
+      this.hardcoreQuitWarning = false;
+
       WF.Panels.close(); WF.Screens.hideAll();
       this.levelNo = n; this.battle = null; this.speed = 1; this.aimingAbility = false;
       this.renderer.setWorld(this.renderer.idealWorld());
@@ -502,6 +507,7 @@
 
       // Autoriser les nouvelles sauvegardes
       this.hardcoreDefeated = false;
+      this.hardcoreQuitWarning = false;
 
       // Enregistrer la nouvelle série
       this.save();
@@ -532,23 +538,35 @@
 
 
 
+    // =====================================
+    // DEMANDE DE QUITTER UN NIVEAU
+    // =====================================
+
     requestQuitToMap() {
 
-      // Vérifier si la série Hardcore est en cours
+      const b = this.battle;
+
+      // Hardcore : demander confirmation
+      // lorsqu'une vague est en cours.
       if (
         this.mode === 'hardcore' &&
-        this.battle?.phase === 'wave'
+        b &&
+        b.phase === 'wave'
       ) {
 
-        // Ouvrir une modale d'avertissement
+        // Bloquer la simulation pendant la confirmation
+        this.hardcoreQuitWarning = true;
+
+        // Afficher la modale d'avertissement
         WF.Screens.showHardcoreQuitWarning();
 
         return;
       }
 
-      // Sinon, quitter normalement
+      // Mode Normal : quitter directement
       this.quitToMap();
     },
+
 
 
     // =====================================
@@ -586,6 +604,8 @@
         this.save();
       }
 
+
+      this.hardcoreQuitWarning = false;
       // Nettoyer le combat
       this.aimingAbility = false;
       this.battle = null;
@@ -773,7 +793,12 @@
 
       } else if (this.state === 'battle' && this.battle) {
         const b = this.battle;
-        const frozen = WF.Panels.isOpen() && b.phase === 'wave';   // un panneau ouvert met la vague en pause
+        const frozen =
+          b.phase === 'wave' &&
+          (
+            WF.Panels.isOpen() ||
+            this.hardcoreQuitWarning
+          );   // un panneau ouvert met la vague en pause
         if (!frozen) {
           let sim = dt * (b.phase === 'wave' ? this.speed : 1);
           while (sim > 0) { const step = Math.min(sim, 1 / 30); b.update(step); sim -= step; }

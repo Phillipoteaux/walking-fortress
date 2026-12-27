@@ -110,7 +110,7 @@
         `<span><i>PV</i> ${Math.round(s.hp)}</span>` +
         (d.dmg
           ? `<span><i>Dégâts</i> ${f1(s.dmg)}</span><span><i>Cadence</i> ${f1(1 / d.interval)}/s</span>`
-          : `<span><i>Vitesse</i> rapide</span>`);
+          : `<span><i>Vitesse</i> ${f1(s.speed)}</span>`);
 
       // =====================================
       // CARTE DE LA TROUPE
@@ -324,8 +324,8 @@
           app.requestRestartLevel();
         return;
         case 'quit':
-          this.close();
           app.requestQuitToMap();
+          this.close();
         return;
       }
       app.afterEdit(res);

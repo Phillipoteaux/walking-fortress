@@ -55,15 +55,23 @@ button { font-family: inherit; color: inherit; }
 .hud-level span { font-size: 12px; color: var(--muted); font-family: system-ui, sans-serif; }
 .hud-res { display: flex; gap: 8px; }
 .res { display: flex; align-items: center; gap: 4px; background: rgba(0,0,0,.35); padding: 4px 8px; border-radius: 14px; font-family: system-ui, sans-serif; font-size: 14px; }
+
+/* Barre de vie forteresse */
 .hp-wrap { 
   position: relative; 
-  margin-top: 6px; 
+  margin-top: 6px;
+  display: flex; 
+  align-items: center; justify-content: center; 
+  height: clamp(18px, 3vh, 24px);
+  width: min(100%, 380px);
 }
 .hp-bar { 
-  height: 16px; 
-  background: rgba(0,0,0,.5); 
-  border: 1px solid #1b1008; 
-  border-radius: 6px; 
+  position: absolute; 
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: rgba(0,0,0,.5);
+  border: 2px solid #1b1008; 
+  border-radius: 9px; 
   overflow: hidden; 
 }
 .hp-fill { 
@@ -73,12 +81,16 @@ button { font-family: inherit; color: inherit; }
   transition: width .15s; 
 }
 #hp-text { 
-  position: absolute; 
+  position: relative;
   inset: 0; 
   color: var(--cream);
   text-align: center; 
-  font: 12px system-ui, sans-serif; 
-  text-shadow: 0 2px 2px #000; 
+  font: bold clamp(10px, 2.7vw, 12px) system-ui, sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--cream);
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+  white-space: nowrap;
 }
 
 /* icônes de monnaie (dessinées en CSS) */
@@ -187,7 +199,8 @@ body:not([data-state="battle"]) #btn-ability {
   transform: translateX(-50%);
   width: min(88%, 380px);
   height: clamp(18px, 3vh, 24px);
-  display: flex; align-items: center; justify-content: center;
+  display: flex; 
+  align-items: center; justify-content: center;
   border: 2px solid #1b1008;
   border-radius: 9px;
   background: rgba(0, 0, 0, .62);
@@ -196,7 +209,8 @@ body:not([data-state="battle"]) #btn-ability {
   pointer-events: none;               /* ne bloque jamais les taps sur le jeu */
 }
 .boss-bar-fill {
-  position: absolute; inset: 0 auto 0 0;
+  position: absolute; 
+  inset: 0 auto 0 0;
   width: 100%;
   background: linear-gradient(#f0766a, #c0392b);
   transition: width .2s ease-out;

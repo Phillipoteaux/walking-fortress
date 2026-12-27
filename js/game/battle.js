@@ -359,15 +359,74 @@
 
     /** Extraction passive : la forteresse posée fore le sol pendant les vagues. */
     stepExtraction(dt) {
+
       const ex = B.extraction(this.mLevel);
+
       this.extractT += dt;
+
       if (this.extractT >= ex.every) {
+
         this.extractT = 0;
-        this.game.add('scrap', ex.scrap); this.game.add('crystal', ex.crystal);
-        this.gained.scrap += ex.scrap; this.gained.crystal += ex.crystal;
+
+        // =====================================
+        // ATTRIBUTION DES RESSOURCES
+        // =====================================
+
+        // La conversion en cristaux rouges est
+        // automatiquement gérée par game.js.
+        this.game.add('scrap', ex.scrap);
+        this.game.add('crystal', ex.crystal);
+
+        // Conserver le suivi des gains existant
+        this.gained.scrap += ex.scrap;
+        this.gained.crystal += ex.crystal;
+
         const f = this.fort;
-        this.float(f.x - 14, f.y + 66, '+' + ex.scrap, '#d7dde3');
-        this.float(f.x + 14, f.y + 66, '+' + ex.crystal, '#6fe3f5');
+
+        // =====================================
+        // AFFICHAGE SELON LE MODE
+        // =====================================
+
+        if (this.game.mode === 'hardcore') {
+
+          // En Hardcore, les deux ressources
+          // deviennent des cristaux rouges.
+
+          const total = ex.scrap + ex.crystal;
+
+          // Un seul gain affiché en rouge
+          this.float(
+            f.x,
+            f.y + 66,
+            '+' + total,
+            '#ff5555'
+          );
+
+          // Particules rouges
+          this.spark(
+            f.x,
+            f.y + 60,
+            '#ff5555'
+          );
+
+        } else {
+
+          // Mode Normal : affichage inchangé
+
+          this.float(
+            f.x - 14,
+            f.y + 66,
+            '+' + ex.scrap,
+            '#d7dde3'
+          );
+
+          this.float(
+            f.x + 14,
+            f.y + 66,
+            '+' + ex.crystal,
+            '#6fe3f5'
+          );
+        }
       }
     }
 

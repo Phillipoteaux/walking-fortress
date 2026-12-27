@@ -11,10 +11,29 @@
 
   const Enemy = {
     create(type, level, x, y) {
-      const d = B.enemies[type], g = B.growth(level);
+      const d = B.enemies[type];
+
+      // Multiplicateurs selon le niveau du monstre
+      const hpGrowth = B.enemyHpGrowth(level);
+      const dmgGrowth = B.enemyDmgGrowth(level);
       return {
-        kind: 'enemy', type, def: d, level, x, y, vx: 0, vy: 0, r: d.radius,
-        hp: d.hp * g, maxHp: d.hp * g, dmg: d.dmg * g * 0.85, speed: d.speed, armor: d.armor,
+        kind: 'enemy',
+        type,
+        def: d,
+        level,
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        r: d.radius,
+
+        // STATISTIQUES DES MONSTRES
+        hp: d.hp * hpGrowth,
+        maxHp: d.hp * hpGrowth,
+        dmg: d.dmg * dmgGrowth * B.ENEMY_DAMAGE_MULTIPLIER,
+        speed: d.speed,
+        armor: d.armor,
+
         cd: U.rand(0, d.interval), target: null, retarget: 0,
         slow: 0, slowF: 1.5,          // ralentissement (huile)
         flash: 0, atk: 0,           // animations : flash de dégât, coup donné
