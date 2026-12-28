@@ -340,10 +340,10 @@
         <div class="title-btns">
           <button class="btn primary" data-act="map">${started ? 'Continuer' : 'Jouer'}</button>
           ${started ? '<button class="btn alt" data-act="new">Nouvelle partie</button>' : ''}
-          <div class="scene">
+          <!--<div class="scene">
             <img src="visuels/scene-left.png">
             <img src="visuels/scene-right.png">
-          </div>
+          </div>-->
         </div>`;
       this.title.classList.remove('hidden');
     },

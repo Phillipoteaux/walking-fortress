@@ -577,9 +577,9 @@ body[data-state="travel"] #bar, body[data-state="travel"] #hud { visibility: hid
   box-shadow: inset 0 1px 0 rgba(255,255,255,.3); 
 }
 .btn.primary { 
-  background: linear-gradient(var(--color-ok-button-light), var(--color-ok-button-dark)); 
+  background: linear-gradient(var(--color-ok-dark), var(--color-ok-button-dark)); 
   border-color: var(--color-ok-border); 
-  color: var(--color-ok-text); 
+  color: var(--color-cream); 
 }
 .btn.alt { 
   background: linear-gradient(var(--color-brown-button), var(--color-brown-button-dark)); 
