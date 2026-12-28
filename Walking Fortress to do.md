@@ -35,7 +35,20 @@
 
 \- Add evenement selon les terrain
 
-\- Add bombeur volant (unité), nouveau monstre et mécanique
+\- add stats de fin de partie (classement des troupes et batiments qui ont fais le plus de dmg)
+
+\- add statistique :
+    - Dégats infligé (total)
+    - Nombre de mort (total)
+    - Troupe pref (qui a fait le plus degat)
+    - Bat pref (//)
+    - Nombre de vagues passé
+    - Nombre de monstres tués
+    - Nombres de troupes perdues
+
+\- Add nouveau monstre et mécanique
+
+\- Add skin obtenable via succes ou niveaux
 
 \- nouveau boss type sorciere qui fait spawn plein d'unité faible
 

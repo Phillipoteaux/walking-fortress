@@ -28,6 +28,15 @@
       this.queue = [];             // apparitions restantes de la vague
       this.gained = { scrap: 0, crystal: 0 };
       this.killed = 0;
+
+
+      // STATISTIQUES DU NIVEAU ACTUEL ==================
+
+      // Dégâts infligés par chaque type de troupe
+      this.levelTroopDamage = {};
+
+      // Dégâts infligés par chaque type de bâtiment
+      this.levelBuildingDamage = {};
       
       this.destroyedBuildings = 0;// Nb total de destructions de bâtiments pendant le niveau
 
@@ -210,6 +219,8 @@
     }
 
     endWave() {
+      // Enregistrer une vague terminée
+      WF.App.recordStat('wavesCompleted', 1);
       // Entre deux vagues : les troupes tombées reviennent, tout est réparé
       for (const t of this.troops) { t.dead = false; t.hp = t.maxHp; }
       for (const b of this.buildings) { b.disabled = false; b.hp = b.maxHp; }
@@ -286,6 +297,8 @@
     }
 
     defeat() {
+      // Une destruction de la forteresse = une mort
+      WF.App.recordStat('deaths', 1);
       this.phase = 'defeat';
       this.result = { type: 'defeat', gained: this.gained, killed: this.killed };
       this.onEnd('defeat', this.result);
@@ -474,7 +487,7 @@
     // DÉGÂTS INFLIGÉS AUX ENNEMIS
     // =====================================
 
-    hurtEnemy(e, dmg, ignoreArmor) {
+    hurtEnemy(e, dmg, ignoreArmor = false, source = null) {
 
       if (e.dead) return;
 
@@ -502,6 +515,40 @@
         0,
         Math.min(e.hp, damage)
       );
+
+
+      // STATISTIQUES DES DÉGÂTS =========================
+
+      // Enregistrer uniquement les dégâts réellement subis.
+      if (actualDamage > 0) {
+        // 1. STATISTIQUES DE SESSION ET DE COMPTE ===================
+        if (source?.category && source?.type) {
+          WF.App.recordDamage(
+            source.category,
+            source.type,
+            actualDamage
+          );
+        } else {
+          WF.App.recordStat(
+            'damageDealt',
+            actualDamage
+          );
+        }
+
+        // 2. STATISTIQUES DU NIVEAU ===================
+        if (source?.category === 'troop' && source.type) {
+          const type = source.type;
+          this.levelTroopDamage[type] =
+            (this.levelTroopDamage[type] || 0) + actualDamage;
+        } else if (
+          source?.category === 'building' &&
+          source.type
+        ) {
+          const type = source.type;
+          this.levelBuildingDamage[type] =
+            (this.levelBuildingDamage[type] || 0) + actualDamage;
+        }
+      }
 
       // Retirer les points de vie
       e.hp -= damage;
@@ -547,6 +594,9 @@
 
     killEnemy(e) {
       e.dead = true; this.killed++;
+
+      // Statistiques des monstres éliminés
+      WF.App.recordStat('monstersKilled', 1);
 
       // Annuler le focus si l'ennemi ciblé meurt
       if (this.focusEnemy === e) {
@@ -695,6 +745,9 @@
 
         o.dead = true;
 
+        // Enregistrer la perte d'une troupe
+        WF.App.recordStat('troopsLost', 1);
+
         this.puff(o.x, o.y, '#e8c9a0', 4);
 
         // FLAQUE D'HUILE DU BOMBARDIER
@@ -707,7 +760,13 @@
             dmg: cfg.damage,
             tick: cfg.tick,
             duration: cfg.duration,
-            slow: cfg.slow
+            slow: cfg.slow,
+
+            // Les dégâts restent attribués au bombardier même après sa destruction.
+            source: {
+              category: 'troop',
+              type: 'bombardier'
+            }
           });
 
           // Effet visuel au moment de la chute
@@ -755,13 +814,45 @@
 
 
     /** Explosion de boulet de canon : dégâts de zone (100 % au centre, 60 % autour). */
-    explode(x, y, radius, dmg) {
-      this.fx.push({ t: 'ring', x, y, life: 0.3, max: 0.3, size: radius, color: '#ffcf70' });
-      this.puff(x, y, '#555', 5); this.spark(x, y, '#ffb347');
+    explode(x, y, radius, dmg, source = null) {
+
+      // Effet visuel existant
+      this.fx.push({
+        t: 'ring',
+        x,
+        y,
+        life: 0.3,
+        max: 0.3,
+        size: radius,
+        color: '#ffcf70'
+      });
+
+      this.puff(x, y, '#555', 5);
+      this.spark(x, y, '#ffb347');
+
+      // Dégâts de zone
       for (const e of this.enemies) {
+
         if (e.dead) continue;
-        const d = Math.hypot(e.x - x, e.y - y);
-        if (d <= radius + e.r * 0.5) this.hurtEnemy(e, d < 10 ? dmg : dmg * 0.6);
+
+        const d = Math.hypot(
+          e.x - x,
+          e.y - y
+        );
+
+        if (d <= radius + e.r * 0.5) {
+
+          const damage = d < 10
+            ? dmg
+            : dmg * 0.6;
+
+          this.hurtEnemy(
+            e,
+            damage,
+            false,
+            source
+          );
+        }
       }
     }
 
@@ -805,6 +896,12 @@
         speed: cfg.bombSpeed,
         dmg: troop.dmg,
         splash: cfg.splash,
+
+        // Origine des dégâts
+        source: {
+          category: 'troop',
+          type: troop.type
+        },
 
         // Visuel
         radius: cfg.bombRadius,

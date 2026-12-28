@@ -71,11 +71,14 @@
         // =====================================
 
         case 'arrow':
-
           if (p.target && !p.target.dead) {
-            b.hurtEnemy(p.target, p.dmg);
+            b.hurtEnemy(
+              p.target,
+              p.dmg,
+              false,
+              p.source
+            );
           }
-
           break;
 
         // =====================================
@@ -89,10 +92,12 @@
             p.tx,
             p.ty,
             p.splash,
-            p.dmg
+            p.dmg,
+            p.source
           );
 
           break;
+
 
         // =====================================
         // BOMBES DES BOMBARDIERS
@@ -107,7 +112,8 @@
             p.tx,
             p.ty,
             p.splash,
-            p.dmg
+            p.dmg,
+            p.source
           );
 
           // Fumée sombre
@@ -175,7 +181,12 @@
           b.addPuddle(
             p.tx,
             p.ty,
-            p.puddle
+            {
+              ...p.puddle,
+
+              // Origine des dégâts de la flaque
+              source: p.source
+            }
           );
 
           break;
@@ -201,7 +212,26 @@
 
   const Puddle = {
     create(x, y, o) {
-      return { x, y, r: o.r, dmg: o.dmg, tick: o.tick, tickT: 0, life: o.duration, max: o.duration, slow: o.slow, dead: false };
+      return {
+        x,
+        y,
+
+        r: o.r,
+        dmg: o.dmg,
+
+        tick: o.tick,
+        tickT: 0,
+
+        life: o.duration,
+        max: o.duration,
+
+        slow: o.slow,
+
+        // Origine des dégâts
+        source: o.source || null,
+
+        dead: false
+      };
     },
     update(p, dt, b) {
       p.life -= dt;
@@ -212,7 +242,14 @@
       for (const e of b.enemies) {
         if (e.dead || Math.hypot(e.x - p.x, e.y - p.y) > p.r + e.r * 0.5) continue;
         e.slow = 0.3; e.slowF = Math.min(e.slowF, 1 - p.slow);
-        if (doTick) b.hurtEnemy(e, p.dmg, true); // l'huile brûlante ignore l'armure
+        if (doTick) {
+          b.hurtEnemy(
+            e,
+            p.dmg,
+            true,
+            p.source
+          );
+        } // l'huile brûlante ignore l'armure
       }
     },
   };

@@ -124,6 +124,7 @@
       this.unlocked = 1;             // plus haut niveau jouable
       this.completed = {};           // niveaux terminés
       this.levelStars = {};
+      this.sessionStats = WF.Statistics.createStats(); //stats de session
       this.settings = { autoCollect: true };
 
       // Ajouter automatiquement les nouveaux types de troupes
@@ -161,6 +162,10 @@
           spent: 0
         };
       }
+      // Compatibilité avec les anciennes sauvegardes
+      this.sessionStats = WF.Statistics.normalize(
+        this.sessionStats
+      );
 
       // Le mode demandé est prioritaire sur celui de la sauvegarde.
       this.mode = WF.GameModes.exists(mode)
@@ -248,6 +253,7 @@
         unlocked,
         completed,
         levelStars,
+        sessionStats,
         settings,
         selectedAbility,
         abilityLevels
@@ -263,6 +269,7 @@
         unlocked,
         completed,
         levelStars,
+        sessionStats,
         settings,
         selectedAbility,
         abilityLevels

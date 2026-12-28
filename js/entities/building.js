@@ -100,8 +100,19 @@
         // Tir anticipé : on vise là où l'ennemi sera à l'arrivée du boulet
         const dist = Math.hypot(e.x - bd.x, e.y - bd.y), flight = dist / 260;
         b.addProjectile({
-          kind: 'ball', team: 'player', x: mx, y: my, tx: e.x + e.vx * flight, ty: e.y + e.vy * flight,
-          speed: 260, dmg: bd.dmg, splash: d.splash,
+          kind: 'ball', 
+          team: 'player', 
+          source: {
+            category: 'building',
+            type: bd.type
+          },
+          x: mx, 
+          y: my, 
+          tx: e.x + e.vx * flight, 
+          ty: e.y + e.vy * flight,
+          speed: 260, 
+          dmg: bd.dmg, 
+          splash: d.splash,
         });
         b.puff(mx, my, '#9a9a9a', 4);
       } else if (bd.type === 'mortier') {
@@ -111,15 +122,38 @@
         const tx = e.x + e.vx * flight, ty = e.y + e.vy * flight;
         const arc = Math.max(d.arcMin, Math.min(d.arcMax, Math.hypot(tx - mx, ty - my) * d.arcRatio));
         b.addProjectile({
-          kind: 'mortar', team: 'player', x: mx, y: my, tx, ty,
-          speed: d.projSpeed, dmg: bd.dmg, splash: d.splash, arc, marker: d.targetMarker,
+          kind: 'mortar', 
+          team: 'player', 
+          source: {
+            category: 'building',
+            type: bd.type
+          },
+          x: mx, 
+          y: my, 
+          tx, 
+          ty,
+          speed: d.projSpeed, 
+          dmg: bd.dmg, 
+          splash: d.splash, 
+          arc, 
+          marker: d.targetMarker,
         });
         b.puff(mx, my, '#9a9a9a', 8);
       } else { // lance-huile
         const dist = Math.hypot(e.x - bd.x, e.y - bd.y), flight = dist / 200;
         b.addProjectile({
-          kind: 'flask', team: 'player', x: mx, y: my, tx: e.x + e.vx * flight, ty: e.y + e.vy * flight,
-          speed: 200, dmg: bd.dmg,
+          kind: 'flask', 
+          team: 'player', 
+          source: {
+            category: 'building',
+            type: bd.type
+          },
+          x: mx, 
+          y: my, 
+          tx: e.x + e.vx * flight, 
+          ty: e.y + e.vy * flight,
+          speed: 200, 
+          dmg: bd.dmg,
           puddle: { r: d.puddle, dmg: bd.dmg, tick: d.tick, duration: d.duration, slow: d.slow },
         });
       }

@@ -10,6 +10,7 @@
   const $ = (id) => document.getElementById(id);
 
   const App = {
+    account: null, // Données permanentes du compte
     mode: 'normal',
     hardcoreQuitWarning: false,
     state: 'title', game: null, battle: null, travel: null, renderer: null,
@@ -18,6 +19,9 @@
     init() {
       // Charger la progression normale au démarrage
       this.mode = 'normal';
+
+      // Charger les statistiques, skins et records permanents
+      this.account = WF.Save.loadAccount();
 
       this.game = new WF.GameState(
         WF.Save.load('normal'),
@@ -71,6 +75,59 @@
         this.game.toJSON(),
         this.mode
       );
+    },
+
+    // =====================================
+    // ENREGISTRER UNE STATISTIQUE
+    // =====================================
+
+    recordStat(key, amount = 1) {
+
+      // Statistiques de session
+      WF.Statistics.add(
+        this.game.sessionStats,
+        key,
+        amount
+      );
+
+      // Statistiques permanentes
+      WF.Statistics.add(
+        this.account.stats,
+        key,
+        amount
+      );
+
+      // Sauvegarder le compte
+      WF.Save.saveAccount(this.account);
+    },
+
+    // =====================================
+    // ENREGISTRER DES DÉGÂTS
+    // =====================================
+
+    recordDamage(category, type, damage) {
+
+      if (!Number.isFinite(damage) || damage <= 0) return;
+
+      this.recordStat('damageDealt', damage);
+
+      // Dégâts de la session
+      WF.Statistics.addDamage(
+        this.game.sessionStats,
+        category,
+        type,
+        damage
+      );
+
+      // Dégâts permanents
+      WF.Statistics.addDamage(
+        this.account.stats,
+        category,
+        type,
+        damage
+      );
+
+      WF.Save.saveAccount(this.account);
     },
 
 
@@ -437,6 +494,43 @@
     // =====================================
 
     onBattleEnd(type, res) {
+
+      // =====================================
+      // RECORDS HARDCORE
+      // =====================================
+
+      if (this.mode === 'hardcore') {
+
+        const records = this.account.hardcoreRecords;
+        const stats = this.game.sessionStats;
+
+        // Plus haut niveau atteint
+        records.bestLevel = Math.max(
+          records.bestLevel,
+          this.levelNo
+        );
+
+        // Plus grand nombre de vagues terminées
+        records.mostWaves = Math.max(
+          records.mostWaves,
+          stats.wavesCompleted
+        );
+
+        // Plus grand nombre de monstres éliminés
+        records.mostKills = Math.max(
+          records.mostKills,
+          stats.monstersKilled
+        );
+
+        // Plus grand total de dégâts
+        records.bestDamage = Math.max(
+          records.bestDamage,
+          stats.damageDealt
+        );
+
+        // Sauvegarde permanente
+        WF.Save.saveAccount(this.account);
+      }
 
       // Défaite Hardcore
       if (

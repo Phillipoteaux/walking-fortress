@@ -58,7 +58,15 @@
             if (t.cd <= 0) {
               t.cd = d.interval;
               t.atk = 0.18;
-              b.hurtEnemy(focus, t.dmg);
+              b.hurtEnemy(
+                focus,
+                t.dmg,
+                false,
+                {
+                  category: 'troop',
+                  type: t.type
+                }
+              );
               b.spark(focus.x, focus.y, '#ffffff');
             }
           }
@@ -86,7 +94,15 @@
               if (t.cd <= 0) {
                 t.cd = d.interval;
                 t.atk = 0.18;
-                b.hurtEnemy(e, t.dmg);
+                b.hurtEnemy(
+                  e,
+                  t.dmg,
+                  false,
+                  {
+                    category: 'troop',
+                    type: t.type
+                  }
+                );
                 b.spark(e.x, e.y, '#ffffff');
               }
             }
@@ -142,7 +158,12 @@
             y: t.y,
             target: e,
             speed: d.projSpeed,
-            dmg: t.dmg
+            dmg: t.dmg,
+            // Origine des dégâts
+            source: {
+              category: 'troop',
+              type: t.type
+            }
           });
         }
       } 

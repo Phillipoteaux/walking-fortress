@@ -85,6 +85,68 @@
 
 
 
+
+
+  // TOP 3 DES DÉGÂTS DU NIVEAU ======================
+  function damageTop3Html(battle) {
+    if (!battle) return '';
+    const ranking = [];
+
+    // DÉGÂTS DES TROUPES =================
+    for (const [type, damage] of Object.entries(
+      battle.levelTroopDamage || {}
+    )) {
+      ranking.push({
+        name: B.troops[type]?.name || type,
+        damage
+      });
+    }
+
+    // DÉGÂTS DES BÂTIMENTS ===================
+    for (const [type, damage] of Object.entries(
+      battle.levelBuildingDamage || {}
+    )) {
+      ranking.push({
+        name: B.buildings[type]?.name || type,
+        damage
+      });
+    }
+
+    // CLASSEMENT =====================
+    ranking.sort((a, b) => b.damage - a.damage);
+    const top3 = ranking.slice(0, 3);
+    if (!top3.length) {
+      return `
+        <div class="card">
+          <h4>Top dégâts</h4>
+          <hr>
+          <p class="note">Aucun dégât enregistré.</p>
+        </div>
+      `;
+    }
+    const medals = ['🥇', '🥈', '🥉'];
+    return `
+      <div class="card">
+        <h4>Top dégâts</h4>
+        <hr>
+        ${top3.map((entry, index) => `
+          <div class="row sp">
+            <p>
+              ${medals[index]} ${entry.name}
+            </p>
+            <p class="bold">
+              ${U.fmt(Math.round(entry.damage))}
+            </p>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+
+
+
+
   const Screens = {
     init(app) {
       this.app = app;
@@ -502,105 +564,149 @@
     },
 
 
-    // // page troupes
-    // // Même présentation des coûts que les autres panneaux.
-    // showMapTroops() {
+    // =====================================
+    // PAGE AIDE ET STATISTIQUES
+    // =====================================
 
-    //   const g = this.app.game;
-
-    //   let html = '<p class="note">Améliore tes troupes pour augmenter leurs statistiques et renforcer ta garnison.</p>';
-
-    //   for (const type of B.troopOrder) {
-
-    //     // =====================================
-    //     // INFORMATIONS DE LA TROUPE
-    //     // =====================================
-
-    //     const troop = B.troops[type];
-
-    //     // Niveau actuel de la troupe
-    //     const lvl = g.troopLevels[type] || 1;
-
-    //     // Niveau maximum autorisé par la forteresse
-    //     const max = g.maxUnitLevel();
-
-    //     // Niveau de forteresse nécessaire
-    //     // 1 par défaut pour les troupes classiques
-    //     // 5 pour le bombardier
-    //     const unlockTH = troop.unlockTH || 1;
-
-    //     // Vérifier si la troupe est débloquée
-    //     const unlocked = g.th >= unlockTH;
-
-    //     // Prix de l'amélioration
-    //     const cost = unlocked && lvl < max
-    //       ? B.troopUpgradeCost(type, lvl)
-    //       : null;
-
-    //     // =====================================
-    //     // AFFICHAGE DE LA CARTE
-    //     // =====================================
-
-    //     html += `<div class="card${unlocked ? '' : ' troop-locked'}">
-
-    //       <h4>
-    //         ${troop.name}
-    //         <span class="tag">Nv. ${lvl}/${max}</span>
-    //       </h4>
-
-    //       <p>${troop.desc}</p>
-
-    //       ${
-    //         !unlocked
-
-    //           // TROUPE VERROUILLÉE
-    //           ? `<span class="tag solo">
-    //                🔒 Hôtel de ville niv. ${unlockTH}
-    //              </span>`
-
-    //           // TROUPE DÉBLOQUÉE ET AMÉLIORABLE
-    //           : cost
-
-    //             ? `<button
-    //                  class="btn block"
-    //                  data-act="maptroop-up"
-    //                  data-type="${type}">
-    //                  Améliorer ${costHtmlAbility(cost, g)}
-    //                </button>`
-
-    //             // TROUPE AU NIVEAU MAXIMUM
-    //             : `<p class="note">Niveau maximum</p>`
-    //       }
-
-    //     </div>`;
-    //   }
-
-    //   this.openMapPage(
-    //     'troops',
-    //     'Troupes',
-    //     html
-    //   );
-    // },
-
-    // PAGE AIDE
     showMapHelp() {
-      const html = `
-        <div class="card">
-          <h3>Guide du jeu</h3>
-          <p>Bienvenue dans Walking Fortress !</p>
-          <p>Protège ta forteresse ambulante contre les vagues de monstres.</p>
-          <p>Améliore tes troupes, construis des défenses et récolte des ressources pour progresser.</p>
-        </div>
-        <div class="card">
-          <h3>Commandes</h3>
-          <p>Appuie sur un emplacement pour gérer ses bâtiments.</p>
-          <p>Maintiens le doigt sur un bâtiment pour afficher sa portée.</p>
-          <p>Appuie sur un ennemi pour concentrer les attaques de tes troupes.</p>
+
+      const app = this.app;
+
+      const account = app.account.stats;
+      const session = app.game.sessionStats;
+
+      // Afficher une statistique
+      const statRow = (label, key) => `
+        <div class="row sp">
+          <p>${label}</p>
+          <b>
+            ${U.fmt(session[key] || 0)}
+          </b>
         </div>
       `;
+
+      // Trouver l'unité préférée
+      const favoriteName = (map, category) => {
+
+        const favorite = WF.Statistics.favorite(map);
+
+        if (!favorite) return 'Aucune';
+
+        const definitions = category === 'troop'
+          ? B.troops
+          : B.buildings;
+
+        return definitions[favorite.type]?.name || favorite.type;
+      };
+
+      const html = `
+
+        <div class="card">
+          <h3>Guide du jeu</h3>
+
+          <p>Bienvenue dans Walking Fortress !</p>
+
+          <p>
+            Protège ta forteresse ambulante contre les vagues
+            de monstres.
+          </p>
+
+          <p>
+            Améliore tes troupes, construis des défenses
+            et récolte des ressources pour progresser.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>Commandes</h3>
+
+          <p>Appuie sur un emplacement pour gérer ses bâtiments.</p>
+
+          <p>Maintiens le doigt sur un bâtiment pour afficher sa portée.</p>
+
+          <p>Appuie sur un ennemi pour concentrer les attaques.</p>
+        </div>
+
+        <div class="card">
+          <h3>Statistiques</h3>
+          <h4>
+            Session actuelle
+          </h4>
+          ${statRow('Dégâts infligés')}
+          ${statRow('Morts')}
+          ${statRow('Vagues terminées')}
+          ${statRow('Monstres tués')}
+          ${statRow('Troupes perdues')}
+
+          <hr>
+
+          <h4>
+           Total du compte
+          </h4>
+          ${statRow('damageDealt')}
+          ${statRow('deaths')}
+          ${statRow('wavesCompleted')}
+          ${statRow('monstersKilled')}
+          ${statRow('troopsLost')}
+
+          <hr>
+
+          <h4>
+           Cartes préférés
+          </h4>
+
+          <div class="row sp">
+            <p>Troupe préférée (actuel)</p>
+            <p class="bold">${favoriteName(session.troopDamage, 'troop')}</p>
+          </div>
+
+          <div class="row sp">
+            <p>Troupe préférée (all-time)</p>
+            <p class="bold">${favoriteName(account.troopDamage, 'troop')}</p>
+          </div>
+
+          <div class="row sp">
+            <p>Bâtiment préféré (actuel)</p>
+            <p class="bold">${favoriteName(session.buildingDamage, 'building')}</p>
+          </div>
+
+          <div class="row sp">
+            <p>Bâtiment préféré (all-time)</p>
+            <p class="bold">${favoriteName(account.buildingDamage, 'building')}</p>
+          </div>
+
+        </div>
+
+        <div class="card">
+
+          <h3>Hardcore</h3>
+
+          <div class="row sp">
+            <p>Niveau </p>
+            <b>${app.account.hardcoreRecords.bestLevel}</b>
+          </div>
+
+          <div class="row sp">
+            <p>Vagues terminées </p>
+            <b>${app.account.hardcoreRecords.mostWaves}</b>
+          </div>
+
+          <div class="row sp">
+            <p>Monstres éliminés </p>
+            <b>${app.account.hardcoreRecords.mostKills}</b>
+          </div>
+
+          <div class="row sp">
+            <p>Meilleur total de dégâts </p>
+            <b>${U.fmt(app.account.hardcoreRecords.bestDamage)}</b>
+          </div>
+
+        </div>
+      `;
+
       this.openMapPage(
         'help',
-        'Aide',
+        'Comment jouer',
         html
       );
     },
@@ -801,6 +907,7 @@
 
       const app = this.app;
       const n = app.levelNo;
+      const damageTop3 = damageTop3Html(app.battle);
 
       // Mode actif
       const hardcore = app.mode === 'hardcore';
@@ -850,7 +957,7 @@
               </span>
             `}
           </div>
-          <p class="tiny">
+          <!--<p class="tiny">
             ${hardcore
               ? `Dont bonus de fin de niveau :
                 ${U.fmt(bonus.redCrystal || 0)}
@@ -859,8 +966,18 @@
                 ${U.fmt(bonus.scrap || 0)} ferraille ·
                 ${U.fmt(bonus.crystal || 0)} cristaux`
             }
-          </p>
-          <div class="stack">${last ? '' : '<button class="btn primary" data-act="next">Niveau suivant →</button>'}<button class="btn alt" data-act="tomap">Carte</button></div>`;
+          </p>-->
+          <div class="stack">
+            ${last
+              ? ''
+              : '<button class="btn primary" data-act="next">Niveau suivant →</button>'
+            }
+
+            <button class="btn alt" data-act="tomap">
+              Carte
+            </button>
+          </div>
+          ${damageTop3}`;
 
       } else {
         if (app.mode === 'hardcore') {
@@ -885,6 +1002,7 @@
                 Recommencer une série
               </button>
             </div>
+            ${damageTop3}
           `;
 
         } else {
@@ -915,6 +1033,7 @@
                 Carte
               </button>
             </div>
+            ${damageTop3}
           `;
         }
       }
