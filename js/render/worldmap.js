@@ -1,27 +1,58 @@
 /**
  * worldmap.js — Page « carte » : un chemin vertical qui serpente à travers les régions
- * (inspiré de Candy Crush), pensé pour le mobile.
- *
- *  - Niveau 1 en bas, dernier niveau en haut ; on fait défiler la carte au doigt / à la molette.
- *  - Le décor de chaque région réutilise Scenery (les mêmes sols que dans les niveaux) ;
- *    les régions se fondent l'une dans l'autre par une frontière ondulée.
- *  - Une mini-forteresse (FortressDraw) est posée sur le dernier niveau débloqué.
- *    Quand de nouveaux niveaux se débloquent, elle marche le long du chemin jusqu'au dernier.
- *
- * Utilisation :
- *   const map = WF.WorldMap.create(document.getElementById('screen-map'), {
- *     onSelect(levelNo) { ... },      // tap sur un niveau débloqué
- *     onLocked(levelNo) { ... },      // tap sur un niveau verrouillé (optionnel)
- *     store: { get() {...}, set(n) {...} }   // optionnel : où mémoriser la position de la forteresse
- *   });
- *   map.show({ unlocked: 5, th: 2 });   // à l'ouverture de la page carte
- *   map.hide();                         // à la fermeture
  */
 (function (WF) {
   'use strict';
 
   const TAU = Math.PI * 2;
   const MAP_W = (WF.Const && WF.Const.W) || 540;
+  const RECORD_FLAG = {
+    // PLACEMENT ----------------------------------
+    offset: 40,         // distance horizontale par rapport au niveau
+    lift: 15,           // le drapeau est remonté de ce nombre de pixels par rapport au niveau
+    poleX: 8,           // abscisse de la hampe dans le viewBox 92 x 52 (= point d'ancrage)
+    anchorY: 25,        // ordonnée du viewBox placée sur le niveau
+    angle: 18,         // rotation en degrés
+
+    // TISSU (au repos) ---------------------------
+    cloth: {
+      x0: 2,            // bord côté hampe
+      x1: 47,           // pointe des deux queues
+      top: 2.37,        // bord haut
+      bottom: 27.96,    // bord bas
+      notchX: 41.52,    // creux de la découpe en queue d'aronde
+      notchY: 15.17,
+    },
+    fill: '#9E2020',
+    border: '#E0B060',
+    borderWidth: 2,
+
+    // HAMPE --------------------------------------
+    pole: { path: 'M4 3V52', color: '#3d2817', width: 4 },
+
+    // ICÔNE SUR LE TISSU -------------------------
+    icon: {
+      text: '🏆',
+      font: 'bold 12px Georgia, serif',
+      color: '#ffe4a0',
+      u: 0.48,          // position sur le tissu : 0 = hampe, 1 = bout
+      follow: 0.7,      // 0 = l'icône reste droite, 1 = elle penche avec le tissu
+    },
+
+    // VENT ---------------------------------------
+    wind: {
+      strength: 0.5,      // multiplicateur global : 0 = drapeau figé, 2 = tempête
+      amplitude: 3.5,   // hauteur max des ondulations (au bout du tissu)
+      waves: 1.5,       // nombre d'ondulations visibles sur la longueur
+      speed: 3.5,       // vitesse de défilement des vagues (rad/s) : plus grand = plus nerveux
+      flutter: 0.35,    // 0 = vagues régulières ; >0 = tissu plus irrégulier
+      stiffness: 1.15,  // >1 = tissu plus rigide près de la hampe
+      gust: 0.35,       // force des rafales (variation lente de l'amplitude)
+      gustSpeed: 0.8,   // fréquence des rafales (rad/s)
+      shading: 0.1,    // contraste des plis (ombres / lumières), 0 = aucun
+      segments: 20,     // finesse du tissu (plus = plus lisse, un peu plus coûteux)
+    },
+  };
   const STEP = 170;        // distance verticale entre deux niveaux
   const TOP_PAD = 360;     // marge en haut (au-dessus du dernier niveau)
   const BOT_PAD = 300;     // marge en bas (sous le niveau 1)
@@ -233,7 +264,7 @@
       let seed = 777 + b.region.id * 97; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
       const y0 = Math.max(60, b.top + BLEND / 2 + 20), y1 = Math.min(lay.H - 60, b.bottom - BLEND / 2 - 20);
       const want = [];
-      if (ri === lay.bands.length - 1) want.push('boss');                       // le Colosse règne sur le dernier cratère
+      if (ri === lay.bands.length - 1) want.push('boss');                       // le Colosse règne sur le dernier niveau
       const count = Math.max(3, Math.round((y1 - y0) / 170));
       for (let i = 0; i < count; i++) want.push(pool[(rnd() * pool.length) | 0]);
       for (const type of want) {
@@ -303,6 +334,9 @@
       this.camY = 0; this.vel = 0; this.drag = null;
       this.t = 0; this.visible = false; this._last = 0;
       this.unlocked = 1; this.th = 1; this.selected = null; this.completed = null; this.monsters = null; this.shakeNo = 0; this.shakeT = 0;
+      this.hardcoreRecord = 0; // Meilleur niveau Hardcore terminé
+      this.recordCamTarget = null; // Position cible de la caméra lors d'un clic sur RECORD
+      this.recordOffscreen = false; // Indique si le bouton d'accès rapide doit apparaître
       this.popNo = 0; this.popT = 0; this.puffs = []; this.puffAcc = 0;
       this.fort = {
         dist: 0,
@@ -317,7 +351,13 @@
       this._loop = (ts) => {
         if (!this.visible) return;
         const dt = this._last ? (ts - this._last) / 1000 : 0.016; this._last = ts;
-        this.update(dt); this.draw();
+        this.update(dt);
+        this.draw();
+
+        // Actualiser le bouton d'accès au record
+        if (this.opts.onViewChange) {
+          this.opts.onViewChange();
+        }
         this._raf = requestAnimationFrame(this._loop);
       };
       this._bind();
@@ -329,6 +369,21 @@
       const lay = this.layout;
       // Mode actuellement affiché
       this.mode = o?.mode || 'normal';
+
+      // RÉCUPÉRATION DU RECORD HARDCORE ======================
+      this.hardcoreRecord =
+        this.mode === 'hardcore'
+          ? Math.max(
+              0,
+              Math.min(
+                lay.n,
+                Number(o?.hardcoreRecord) || 0
+              )
+            )
+          : 0;
+
+      // Annuler un ancien déplacement automatique
+      this.recordCamTarget = null;
       this.unlocked = clamp((o && o.unlocked) || 1, 1, lay.n);
       this.th = (o && o.th) || 1;
       this.selected = (o && o.selected) || null;
@@ -387,6 +442,7 @@
 
     /* ------------------------------ Entrées ------------------------------ */
     _bind() {
+      this.recordCamTarget = null;
       const c = this.canvas;
       c.addEventListener('pointerdown', (e) => {
         try { c.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -414,6 +470,45 @@
 
     clearSelection() { this.selected = null; }
 
+    // VISIBILITÉ DU RECORD ============================
+    isRecordVisible() {
+      if (
+        this.mode !== 'hardcore' ||
+        this.hardcoreRecord <= 0
+      ) {
+        return false;
+      }
+      const nd = this.layout.nodes[
+        this.hardcoreRecord - 1
+      ];
+      if (!nd) return false;
+      const viewH = this.ch / this.scale;
+
+      // Marge de sécurité pour que le drapeau soit entièrement visible.
+      const margin = 65;
+      return (
+        nd.y >= this.camY + margin &&
+        nd.y <= this.camY + viewH - margin
+      );
+    }
+
+
+
+    // CENTRER LA CAMÉRA SUR UN NIVEAU ========================
+    focusLevel(levelNo) {
+      const nd = this.layout.nodes[levelNo - 1];
+      if (!nd) return;
+      const viewH = this.ch / this.scale;
+
+      // Position cible : niveau au centre de l'écran
+      this.recordCamTarget = this._clampCam(
+        nd.y - viewH / 2
+      );
+
+      // Arrêter l'inertie du défilement manuel
+      this.vel = 0;
+    }
+
     _tap(cx, cy) {
       const r = this.canvas.getBoundingClientRect();
       const wx = (cx - r.left - this.ox) / this.scale, wy = (cy - r.top) / this.scale + this.camY;
@@ -437,6 +532,32 @@
 
     update(dt) {
       dt = Math.min(dt, 0.05); this.t += dt;
+
+
+      // DÉPLACEMENT AUTOMATIQUE VERS LE RECORD ===========================
+      if (
+        this.recordCamTarget !== null &&
+        !this.drag
+      ) {
+        const diff = this.recordCamTarget - this.camY;
+
+        // Vitesse de déplacement de la caméra
+        const speed = 5;
+        this.camY = this._clampCam(
+          this.camY + diff * Math.min(1, dt * speed)
+        );
+
+        // Arrêter lorsque la cible est atteinte
+        if (Math.abs(diff) < 1) {
+          this.camY = this.recordCamTarget;
+          this.recordCamTarget = null;
+        }
+        this.vel = 0;
+      }
+
+
+
+
       const f = this.fort, lay = this.layout;
 
       // ROTATION FLUIDE DE LA FORTERESSE ========================
@@ -481,16 +602,153 @@
       this.shakeT = Math.max(0, this.shakeT - dt);
 
       // caméra : suit la forteresse pendant sa marche, sinon inertie du doigt
-      if (f.target != null && f.delay <= 0 && !this.drag) {
+      if (
+        this.recordCamTarget === null &&
+        f.target != null &&
+        f.delay <= 0 &&
+        !this.drag
+      ) {
         const fp = pointAt(lay, f.dist);
         this.camY = this._clampCam(this.camY + (fp.y - (this.ch / this.scale) * 0.6 - this.camY) * Math.min(1, dt * 3.5));
-      } else if (!this.drag && Math.abs(this.vel) > 1) {
+      } else if (
+        this.recordCamTarget === null &&
+        !this.drag &&
+        Math.abs(this.vel) > 1
+      ) {
         const y = this.camY + this.vel * dt, c = this._clampCam(y);
         this.camY = c; this.vel = c !== y ? 0 : this.vel * Math.exp(-4 * dt);
       } else if (!this.drag) this.vel = 0;
     }
 
     /* -------------------------------- Dessin -------------------------------- */
+
+    // DRAPEAU DU RECORD HARDCORE =========================
+    _drawRecordFlag(ctx, nd) {
+
+      // Aucun drapeau en mode Normal
+      if (
+        this.mode !== 'hardcore' ||
+        nd.no !== this.hardcoreRecord
+      ) {
+        return;
+      }
+
+      const F = RECORD_FLAG, C = F.cloth, W = F.wind;
+      const t = performance.now() / 1000;   // temps en secondes (animation continue)
+
+      // Niveau à gauche -> drapeau à droite ; niveau à droite -> drapeau à gauche
+      const side = nd.x < MAP_W / 2 ? 1 : -1;
+
+      // POSITIONNEMENT ET ORIENTATION DU DRAPEAU
+      ctx.save();
+
+      ctx.translate(
+        nd.x + side * F.offset,
+        nd.y - F.lift
+      );
+
+      // Orientation symétrique du drapeau
+      if (side < 0) {
+        ctx.scale(-1, 1);
+      }
+
+      // Même angle des deux côtés : le miroir inverse automatiquement l'inclinaison visuelle.
+      ctx.rotate(F.angle * Math.PI / 180);
+
+      // Pivot de la hampe
+      ctx.translate(-F.poleX, -F.anchorY);
+
+
+      // 1) ONDULATION DU TISSU =====================
+      // wave(u) = décalage vertical du tissu à la position u (0 = hampe, 1 = bout libre).
+      // L'amplitude croît depuis la hampe ; deux vagues superposées donnent un aspect naturel.
+      const TAU = Math.PI * 2;
+      const gust = 1 + W.gust * Math.sin(t * W.gustSpeed);
+      const amp = W.amplitude * W.strength * gust;
+      const wave = (u) => {
+        const phase = u * W.waves * TAU - t * W.speed;
+        const env = Math.pow(u, W.stiffness);
+        return amp * env * (Math.sin(phase) + W.flutter * Math.sin(phase * 2.1 + 1.3));
+      };
+
+      // Points le long du tissu. La longueur du tissu est conservée : plus il ondule,
+      // plus son bout se rapproche de la hampe.
+      const n = W.segments, len = C.x1 - C.x0, seg = len / n;
+      const xs = [C.x0], dy = [0];
+      for (let i = 1; i <= n; i++) {
+        dy.push(wave(i / n));
+        const d = dy[i] - dy[i - 1];
+        xs.push(xs[i - 1] + Math.sqrt(Math.max(0, seg * seg - d * d)));
+      }
+      const at = (arr, u) => {                     // valeur interpolée à la position u (0..1)
+        const f = Math.min(n, Math.max(0, u * n)), i = Math.min(n - 1, Math.floor(f));
+        return arr[i] + (arr[i + 1] - arr[i]) * (f - i);
+      };
+
+
+      // 2) FORME DU TISSU ==========================
+      const un = (C.notchX - C.x0) / len;          // position de la découpe en queue d'aronde
+      const flag = new Path2D();
+      flag.moveTo(xs[0], C.top + dy[0]);
+      for (let i = 1; i <= n; i++) flag.lineTo(xs[i], C.top + dy[i]);                 // bord haut
+      flag.lineTo(at(xs, un), C.notchY + wave(un));                                    // découpe
+      flag.lineTo(xs[n], C.bottom + dy[n]);                                            // pointe basse
+      for (let i = n - 1; i >= 0; i--) flag.lineTo(xs[i], C.bottom + dy[i]);          // bord bas
+      flag.closePath();
+
+      ctx.fillStyle = F.fill;
+      ctx.fill(flag);
+
+
+      // 3) PLIS : ombres et lumières selon la pente du tissu ==========
+      if (W.shading > 0) {
+        ctx.save();
+        ctx.clip(flag);
+        for (let i = 0; i < n; i++) {
+          const slope = (dy[i + 1] - dy[i]) / seg;
+          const a = Math.min(0.28, Math.abs(slope) * W.shading * 3);
+          if (a < 0.01) continue;
+          ctx.fillStyle = slope > 0 ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a * 0.7})`;
+          const top = C.top - 6 + dy[i], h = C.bottom - C.top + 12;
+          ctx.fillRect(xs[i] - 0.3, top, xs[i + 1] - xs[i] + 0.6, h);               // léger recouvrement : pas de couture
+        }
+        ctx.restore();
+      }
+
+      // Bordure dorée
+      ctx.strokeStyle = F.border;
+      ctx.lineWidth = F.borderWidth;
+      ctx.lineJoin = 'round';
+      ctx.stroke(flag);
+
+
+      // 4) ICÔNE : elle suit le tissu ==============
+      const I = F.icon, e = 0.02;
+      const slope = (wave(Math.min(1, I.u + e)) - wave(Math.max(0, I.u - e))) / (2 * e * len);
+      ctx.save();
+      ctx.translate(at(xs, I.u), (C.top + C.bottom) / 2 + 0.7 + wave(I.u));
+      ctx.rotate(Math.atan(slope) * I.follow);
+      ctx.fillStyle = I.color;
+      ctx.font = I.font;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(I.text, 0, 0);
+      ctx.restore();
+
+
+      // 5) HAMPE ===================================
+      ctx.strokeStyle = F.pole.color;
+      ctx.lineWidth = F.pole.width;
+      ctx.lineCap = 'round';
+      ctx.stroke(new Path2D(F.pole.path));
+
+      ctx.restore();
+    }
+
+
+
+
+
     _drawNode(ctx, nd, shownUnlocked) {
       const isDone = this.completed ? !!this.completed[nd.no] : nd.no < shownUnlocked;
       const st = nd.no > shownUnlocked ? 'locked' : isDone ? 'done' : 'current';
@@ -580,6 +838,9 @@
 
           // Dessin habituel du niveau
           this._drawNode(ctx, nd, shown);
+
+          // Drapeau du meilleur niveau Hardcore
+          this._drawRecordFlag(ctx, nd);
 
           // Nombre d'étoiles obtenues
           const stars = this.levelStars?.[nd.no] || 0;

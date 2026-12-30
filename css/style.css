@@ -272,11 +272,10 @@ button { font-family: inherit; color: inherit; }
   width: 100%;
   height: 100%;
   font-size: 25px;
-  font-weight: bold;
   pointer-events: none;
 }
 #btn-ability[data-ability-state="cooldown"] .ability-content {
-  font-size: 17px;
+  font-size: 16px;
 }
 #btn-ability:disabled {
   opacity: 0.55;
@@ -337,8 +336,9 @@ body:not([data-state="battle"]) .boss-bar { display: none; }
   font-weight: bold;
 }
 .ability-icon{
-  width: 20px;
-  height: 20px;
+  width: 32px;
+  height: 32px;
+  flex:none;
 }
 .ability-title{
   display: flex;
@@ -592,8 +592,9 @@ body[data-state="travel"] #bar, body[data-state="travel"] #hud { visibility: hid
   color: var(--color-danger-text); 
 }
 .btn.on { 
-  background: linear-gradient(var(--color-ok-button-light), var(--color-ok-button-dark)); border-color: var(--color-ok-border); 
-  color: var(--color-ok-text); 
+  background: linear-gradient(var(--color-ok-dark), var(--color-ok-button-dark)); 
+  border-color: var(--color-ok-border); 
+  color: var(--color-cream);
 }
 .btn.icon { 
   min-height: 38px; 
@@ -961,4 +962,56 @@ hr{
 #modal-box .card{
   margin-top: var(--space-3);
   margin-bottom: 0;
+}
+
+
+/* DRAPEAU RECORD HARDCORE */
+.hardcore-record-flag {
+  background: linear-gradient(
+    145deg,
+    var(--color-bad-dark),
+    var(--color-danger-border)
+  );
+  color: var(--color-level-light);
+  border: 2px solid var(--color-brass-border);
+  border-radius: 5px;
+  padding: 5px 9px;
+  font-family: inherit;
+  font-size: 10px;
+  box-shadow:
+    0 2px 6px rgba(0,0,0,.5),
+    inset 0 0 5px rgba(255,190,80,.25);
+}
+
+/* Bouton de navigation vers le record */
+.hardcore-record-button {
+  position: absolute;
+  right: 8px;
+  bottom: calc(82px + var(--sa-bot));
+  transform: translateY(-50%);
+  z-index: 10;
+  color: var(--color-ability-fill);
+  width: fit-content;
+  height: auto;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(rgba(246, 231, 200, .49), var(--brass-l));
+  border: 2px solid var(--color-brass-border);
+  font-size: 16px;
+  box-shadow:
+    0 3px 8px rgba(0,0,0,.5);
+  border-radius: var(--radius-md); 
+  cursor: pointer; 
+  z-index: 1;
+}
+
+.hardcore-record-button img{
+  fill: var(--color-brown-border);
+}
+
+/* Masquage */
+.hardcore-record-button.hidden {
+  display: none;
 }

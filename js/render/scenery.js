@@ -12,7 +12,7 @@
     plain: ['tree', 'tree', 'bush', 'flower', 'gear'],
     swamp: ['pond', 'reed', 'mushroom', 'vent', 'reed'],
     canyon: ['rock', 'cactus', 'crack', 'gear', 'rock'],
-    crater: ['lava', 'rock', 'ember', 'lava', 'crack'],
+    crater: ['rock', 'ember', 'lava', 'crack'],
     // --- Régions des niveaux 13 à 21 ---
     frost: ['pine', 'pine', 'rock', 'snow', 'gear', 'crystal'],
     ruins: ['pillar', 'scrap', 'rubble', 'pipe', 'gear', 'scrap'],
@@ -20,7 +20,7 @@
   };
 
   function build(region, W, H) {
-    const rnd = U.seeded(region.id * 101 + 7);
+    const rnd = U.seeded(region.id * 101 + 11);
     const items = [];
     for (let i = 0; i < 16; i++) {
       items.push({ k: 'blot', x: rnd() * W, y: rnd() * H, s: 30 + rnd() * 50, v: rnd() < 0.5 ? 0 : 1 });
@@ -63,6 +63,8 @@
         ctx.fillStyle = '#f1e3c8'; ctx.fillRect(it.x - 2, it.y, 4, 7);
         ctx.fillStyle = '#d9483b'; ctx.beginPath(); ctx.arc(it.x, it.y, 7 * s, Math.PI, 0); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.fillRect(it.x - 3, it.y - 4, 2, 2); ctx.fillRect(it.x + 2, it.y - 3, 2, 2); break;
+
+        // Desert
       case 'vent': // bouche de vapeur
         ctx.fillStyle = '#56707a'; ctx.beginPath(); ctx.arc(it.x, it.y, 9 * s, 0, 6.3); ctx.fill();
         ctx.fillStyle = '#2b3a40'; ctx.beginPath(); ctx.arc(it.x, it.y, 5 * s, 0, 6.3); ctx.fill();
@@ -75,6 +77,8 @@
       case 'cactus':
         ctx.fillStyle = '#4f9a58'; ctx.fillRect(it.x - 3, it.y - 12 * s, 6, 20 * s); ctx.fillRect(it.x - 10, it.y - 4 * s, 7, 4); ctx.fillRect(it.x + 3, it.y - 8 * s, 7, 4);
         ctx.fillRect(it.x - 10, it.y - 9 * s, 4, 9); ctx.fillRect(it.x + 6, it.y - 13 * s, 4, 9); break;
+
+        // Cratère de fer
       case 'crack':
         ctx.strokeStyle = th.deco === 'crater' ? 'rgba(255,120,40,.55)' : 'rgba(90,50,20,.45)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(it.x - 14, it.y); ctx.lineTo(it.x - 4, it.y + 5); ctx.lineTo(it.x + 3, it.y - 3); ctx.lineTo(it.x + 14, it.y + 4); ctx.stroke(); break;
@@ -168,15 +172,7 @@
   }
 
   /**
-   * Dessine la scène RÉPÉTÉE à l'infini autour du rectangle `view`, pour que le décor couvre
-   * tout l'écran même quand le monde de jeu est plus petit que le canvas (écran très haut ou large).
-   *
-   * Pourquoi c'est "propre" :
-   *  - le sol est rempli une seule fois sur toute la zone (aucune couture entre les tuiles) ;
-   *  - les tuiles se suivent sans recouvrement ni découpe : un décor qui dépasse du bord d'une
-   *    tuile se prolonge naturellement sur la tuile voisine ;
-   *  - toutes les taches de sol sont dessinées avant tous les décors, pour qu'une tache d'une
-   *    tuile ne passe jamais par-dessus un arbre de la tuile voisine.
+   * Dessine la scène RÉPÉTÉE à l'infini autour du rectangle `view`, pour que le décor couvre tout l'écran même quand le monde de jeu est plus petit que le canvas (écran très haut ou large).
    *
    * @param scroll décalage vertical (voyage), sans limite : la répétition fait la boucle
    * @param fc     centre de la forteresse (ou null), comme pour draw()

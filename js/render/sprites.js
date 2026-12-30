@@ -1106,11 +1106,38 @@ function svgPath(ctx, d) {
 
   function drawFloat(ctx, f) {
     const k = f.life / f.max;
+    ctx.save();
+
+    // Déplacer l'origine au niveau du texte
+    ctx.translate(f.x, f.y);
+
+    // Seuls les textes possédant une rotation non nulle sont inclinés.
+    if (
+      Number.isFinite(f.rotation) &&
+      f.rotation !== 0
+    ) {
+      ctx.rotate(f.rotation);
+    }
+
+    // Disparition progressive
     ctx.globalAlpha = Math.min(1, k * 2);
-    ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(f.text, f.x, f.y);
-    ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
-    ctx.globalAlpha = 1;
+
+    // Taille personnalisée
+    ctx.font = `bold ${f.size || 12}px system-ui, sans-serif`;
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Contour sombre
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,.7)';
+    ctx.strokeText(f.text, 0, 0);
+
+    // Texte coloré
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, 0, 0);
+
+    ctx.restore();
   }
 
   WF.Sprites = { drawTroop, drawEnemy, drawSlot, drawBuilding, drawDrop, drawProjectile, drawPuddle, drawFx, drawFloat };

@@ -9,25 +9,22 @@
 
 \- revoir logique entre les biomes
 
-\- augmenter la taille d'affichage des crit
-
-\- l'upgrade d'hdv fait automatiquement avoir 2 etoiles
-
 \- Ajouter un menu sur la page carte en bas (en cours) : 
     - bouton boutique
     - bouton "?" pour comment jouer (a mettre dans le menu de pause)
 
 \- Mode difficile : 
-    - Ajouter le meilleur score obtenu
     - Système de bonus / boost (ex: degats troupes + 10%) a chaque boss ?
 
-
+\- add vent dans le desert, eruption de lave dans cratere, eclair dans cimes de l'orage
 
 **Medium priority :**
 
 \- add 5nv de capacité
 
-\- add une troupe ou batiments qui fait bcp de crit
+\- btn auto recolte -> le oui est vert et le non est rouge, plutot que de changer tte la couleur du btn
+
+\- add une troupe ou batiments ou capa qui fait bcp de crit
 
 \- Add un système de réparation des bat avec du scrap ou de réaparition de troupe avec du crystal PENDANT les vagues
 

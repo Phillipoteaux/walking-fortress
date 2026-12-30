@@ -75,8 +75,39 @@
 
     /** À appeler après toute modification de la base (amélioration, déplacement...). */
     syncAll() {
+      // MISE À JOUR DES PV DE LA FORTERESSE
       const maxHp = this.game.fortHp();
-      if (maxHp !== this.fort.maxHp) { this.fort.hp += maxHp - this.fort.maxHp; this.fort.maxHp = maxHp; }
+
+      if (maxHp !== this.fort.maxHp) {
+
+        // Ancienne quantité maximale de PV
+        const oldMaxHp = this.fort.maxHp;
+
+        // Augmentation des PV maximum
+        const hpIncrease = maxHp - oldMaxHp;
+
+        // Ajuster les PV actuels
+        this.fort.hp = Math.min(
+          maxHp,
+          this.fort.hp + hpIncrease
+        );
+
+        // Mettre à jour les PV maximum
+        this.fort.maxHp = maxHp;
+
+        // =====================================
+        // CORRECTION DU SUIVI DES ÉTOILES
+        // =====================================
+
+        // Adapter les PV minimum à la nouvelle
+        // capacité de la forteresse.
+        this.fortMinHp = Math.min(
+          maxHp,
+          this.fortMinHp + hpIncrease
+        );
+      }
+
+      // Synchronisation habituelle
       this.syncBuildings();
       this.syncTroops();
     }
@@ -570,12 +601,34 @@
           ? '#ffd700'  // Doré : critique
           : '#ffffff'; // Blanc : normal
 
+
+
+
+
         // Chiffre flottant
+        // Inclinaison uniquement pour les critiques
+        let rotation = 0;
+
+        if (critical) {
+
+          // Choisir aléatoirement gauche ou droite
+          const direction = Math.random() < 0.5 ? -1 : 1;
+
+          // Inclinaison entre 8° et 18°
+          const angle = 8 + Math.random() * 10;
+
+          // Conversion en radians
+          rotation = direction * angle * Math.PI / 180;
+        }
+
+        // Afficher les dégâts
         this.float(
           e.x + U.rand(-8, 8),
           e.y - e.r - 10,
           text,
-          color
+          color,
+          critical ? 16 : 12,
+          rotation
         );
 
         // Étincelles supplémentaires lors d'un critique
@@ -1204,7 +1257,20 @@
         this.fx.push({ t: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.25, max: 0.25, size: 1.6, color });
       }
     }
-    float(x, y, text, color) { this.floats.push({ x, y, text, color, life: 1.1, max: 1.1 }); }
+
+    float(x, y, text, color, size = 12, rotation = 0) {
+      this.floats.push({
+        x,
+        y,
+        text,
+        color,
+        size,
+        rotation,
+        life: 1.1,
+        max: 1.1
+      });
+
+    }
 
     updateFx(dt) {
       for (const f of this.fx) { f.life -= dt; if (f.vx !== undefined) { f.x += f.vx * dt; f.y += f.vy * dt; } }

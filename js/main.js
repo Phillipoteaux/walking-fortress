@@ -494,13 +494,26 @@
     // =====================================
 
     onBattleEnd(type, res) {
+      // MEILLEUR NIVEAU HARDCORE ===============================
+      if (
+        this.mode === 'hardcore' &&
+        type === 'victory'
+      ) {
+        const records = this.account.hardcoreRecords;
 
-      // =====================================
-      // RECORDS HARDCORE
-      // =====================================
+        // Le record correspond au dernier niveau terminé
+        records.bestLevelCompleted = Math.max(
+          records.bestLevelCompleted || 0,
+          this.levelNo
+        );
 
+        // Sauvegarde permanente du compte
+        WF.Save.saveAccount(this.account);
+      }
+
+      
+      // RECORDS HARDCORE =============================
       if (this.mode === 'hardcore') {
-
         const records = this.account.hardcoreRecords;
         const stats = this.game.sessionStats;
 

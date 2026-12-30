@@ -156,8 +156,8 @@
       // À déplacer dans style.css si tu préfères.
       const st = document.createElement('style');
       st.textContent = '#btn-ability{display:flex;align-items:center;justify-content:center}'
-        + '#btn-ability .ability-content{display:flex;align-items:center;justify-content:center;font-weight:700}'
-        + '#btn-ability .ability-icon{width:32px;height:32px;flex:none}'
+        + '#btn-ability .ability-content'
+        + '#btn-ability .ability-icon'
         + '#btn-ability[data-ability-state="cooldown"] .ability-content{font-size:15px}';
       document.head.appendChild(st);
       // --- Barre de vie du boss : élément DOM sous le HUD (style : .boss-bar dans style.css) ---
@@ -222,7 +222,27 @@
 
           <div id="map-page-content" class="map-page-content"></div>
         </section>`;
-      this.mapHost = $('map-view'); this.mapView = null;
+      this.mapHost = $('map-view'); 
+      this.mapView = null;
+
+      // BOUTON D'ACCÈS AU RECORD HARDCORE ===================
+      this.recordButton = document.createElement('button');
+      this.recordButton.type = 'button';
+      this.recordButton.id = 'hardcore-record-button';
+      this.recordButton.className = 'hardcore-record-button hidden';
+      this.recordButton.innerHTML = '<img src="visuels/ArrowBendLeftUp.svg" class="btn-icon">🏆';
+      this.recordButton.addEventListener('click', () => {
+        if (this.mapView?.focusLevel) {
+          const record =
+            this.app.account?.hardcoreRecords?.bestLevelCompleted || 0;
+          if (record > 0) {
+            this.mapView.focusLevel(record);
+          }
+        }
+      });
+      this.map.appendChild(this.recordButton);
+
+
       // Éléments des pages secondaires
       this.mapPage = $('map-page');
       this.mapPageTitle = $('map-page-title');
@@ -348,6 +368,31 @@
       this.title.classList.remove('hidden');
     },
 
+
+    // =====================================
+    // VISIBILITÉ DU BOUTON RECORD
+    // =====================================
+
+    updateRecordButton() {
+
+      if (!this.recordButton || !this.mapView) return;
+
+      const hardcore = this.app.mode === 'hardcore';
+
+      const record =
+        this.app.account?.hardcoreRecords?.bestLevelCompleted || 0;
+
+      const visible =
+        hardcore &&
+        record > 0 &&
+        !this.mapView.isRecordVisible();
+
+      this.recordButton.classList.toggle(
+        'hidden',
+        !visible
+      );
+    },
+
     showMap() {
 
       this.hideAll();
@@ -422,6 +467,7 @@
       this.map.classList.remove('hidden');
       if (!this.mapView) {
         this.mapView = WF.WorldMap.create(this.mapHost, {
+          onViewChange: () => this.updateRecordButton(),
           // Ouvrir apres la fin du clic sur le canvas de la carte.
           onSelect: (n) => setTimeout(() => {
             if (this.app.state === 'map') this.showLevel(n);
@@ -432,13 +478,16 @@
       this.mapView.show({
         unlocked: Math.min(g.unlocked, L.LEVEL_COUNT),
         completed: g.completed,
-
         levelStars: g.levelStars || {},
-
-        // Mode de jeu actif
         mode: g.mode,
 
-        th: g.th
+        th: g.th,
+
+        // RECORD HARDCORE PERMANENT ======================
+        hardcoreRecord:
+          g.mode === 'hardcore'
+            ? (this.app.account?.hardcoreRecords?.bestLevelCompleted || 0)
+            : 0
       });
     },
 
@@ -584,6 +633,14 @@
           </b>
         </div>
       `;
+      const statRow2 = (label, key) => `
+        <div class="row sp">
+          <p>${label}</p>
+          <b>
+            ${U.fmt(account[key] || 0)}
+          </b>
+        </div>
+      `;
 
       // Trouver l'unité préférée
       const favoriteName = (map, category) => {
@@ -632,22 +689,22 @@
           <h4>
             Session actuelle
           </h4>
-          ${statRow('Dégâts infligés')}
-          ${statRow('Morts')}
-          ${statRow('Vagues terminées')}
-          ${statRow('Monstres tués')}
-          ${statRow('Troupes perdues')}
+          ${statRow('Dégâts infligés', 'damageDealt')}
+          ${statRow('Morts', 'deaths')}
+          ${statRow('Vagues terminées', 'wavesCompleted')}
+          ${statRow('Monstres tués', 'monstersKilled')}
+          ${statRow('Troupes perdues', 'troopsLost')}
 
           <hr>
 
           <h4>
            Total du compte
           </h4>
-          ${statRow('damageDealt')}
-          ${statRow('deaths')}
-          ${statRow('wavesCompleted')}
-          ${statRow('monstersKilled')}
-          ${statRow('troopsLost')}
+          ${statRow2('Dégâts infligés', 'damageDealt')}
+          ${statRow2('Morts', 'deaths')}
+          ${statRow2('Vagues terminées', 'wavesCompleted')}
+          ${statRow2('Monstres tués', 'monstersKilled')}
+          ${statRow2('Troupes perdues', 'troopsLost')}
 
           <hr>
 
