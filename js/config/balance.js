@@ -371,13 +371,13 @@
     overdrive: {
       name: 'Surchauffe',
       unlockTH: 1, // Disponible dès le départ
-      desc: 'Cadence de tir des batiments X2',
+      desc: 'Cadence de tir des batiments boosté',
       icon: `<img src="visuels/Overide.png" class="ability-icon">`.trim(),
       cooldown: 20,
       duration: 10, // Durée au niveau 1
       durationPerLevel: 1, // Durée supplémentaire par niveau
       fireRateMultiplier: 2, // Multiplicateur de cadence
-      fireRateMultiplierPerLevel: 0.05,    
+      fireRateMultiplierPerLevel: 0.1,    
       smokeMultiplier: 3, // Multiplicateur de fumée
       upgradeCost: 60
     },

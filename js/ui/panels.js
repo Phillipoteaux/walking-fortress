@@ -55,7 +55,7 @@
         data-act="${backToPause ? 'pause-back' : 'close'}"
         aria-label="${backToPause ? 'Retour à la pause' : 'Fermer'}"
       >
-        ${backToPause ? '←' : '✕'}
+        ${backToPause ? '<img src="visuels/back.png" class="btn-icon">' : '✕'}
       </button>
     </div>
   `;

@@ -291,7 +291,7 @@
       this.map.innerHTML = `
         <div class="map-view" id="map-view" style="position:absolute;inset:0"></div>
         <div class="map-head" style="position:absolute;top:0;left:0;right:0;z-index:3;padding:10px 12px 22px;background:linear-gradient(rgba(28,18,11,.88),rgba(28,18,11,0))">
-          <button class="btn alt icon" data-act="title" aria-label="Retour">⬅</button><h2>Carte</h2>
+          <button class="btn alt icon" data-act="title" aria-label="Retour"><img src="visuels/back.png" class="btn-icon"></button><h2>Carte</h2>
           <div class="hud-res"><span class="res"><i class="ico ico-scrap"></i><b id="map-scrap">0</b></span><span class="res"><i class="ico ico-crystal"></i><b id="map-crystal">0</b></span></div>
         </div>
         <!-- Barre de navigation de la carte, au-dessus du canvas -->
@@ -320,7 +320,7 @@
         <!-- Pages secondaires : troupes, capacités, aide et boutique -->
         <section id="map-page" class="map-page hidden" aria-label="Menu de la carte">
           <header class="map-page-head">
-            <button class="btn alt icon" data-act="mapback" aria-label="Retour à la carte">⬅</button>
+            <button class="btn alt icon" data-act="mapback" aria-label="Retour à la carte"><img src="visuels/back.png" class="btn-icon"></button>
 
             <h2 id="map-page-title"></h2>
 
@@ -703,7 +703,14 @@
         const max = B.ABILITY_MAX_LEVEL;
         const cost = lvl < max ? B.abilityUpgradeCost(type, lvl) : null;
         html += `<div class="card"><h4 class="ability-title">${a.icon || '⚙'} ${a.name} <span class="tag">Nv. ${lvl}/${max}</span></h4>
-          <p>${a.desc}</p><p class="note">Recharge : ${a.cooldown}s${a.duration ? ` · Durée : ${B.abilityStat(type, lvl, 'duration')}s` : ''}${a.damage !== undefined ? ` · Dégâts : ${B.abilityStat(type, lvl, 'damage')}` : ''}${a.lootMultiplier ? ` · Loot : ${B.abilityStat(type, lvl, 'lootMultiplier')}x` : ''}</p>
+          <p>${a.desc}</p>
+          <p class="note">
+          Recharge : ${a.cooldown}s
+          ${a.duration ? ` · Durée : ${B.abilityStat(type, lvl, 'duration')}s` : ''}
+          ${a.damage !== undefined ? ` · Dégâts : ${B.abilityStat(type, lvl, 'damage')}` : ''}
+          ${a.lootMultiplier ? ` · Loot : ${B.abilityStat(type, lvl, 'lootMultiplier')}x` : ''}
+          ${a.fireRateMultiplier ? ` · Cadence : ${B.abilityStat(type, lvl, 'fireRateMultiplier')}x` : ''}
+          </p>
           
           ${unlocked
             ? `<div class="btn-grp"><button class="btn${equipped ? ' primary' : ''}" data-act="ability-equip" data-type="${type}">${equipped ? '✓ Équipée' : 'Équiper'}</button>`
