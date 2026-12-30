@@ -22,8 +22,6 @@
 
 \- Ajouter des objets / cosmétiques à la fin de certaines régions (skin régionaleess ?)
 
-\- btn auto recolte -> le oui est vert et le non est rouge, plutot que de changer tte la couleur du btn
-
 \- ? add une troupe ou batiments ou capa qui fait bcp de crit
 
 \- Add un système de réparation des bat avec du scrap ou de réaparition de troupe avec du crystal PENDANT les vagues

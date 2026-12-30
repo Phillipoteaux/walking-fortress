@@ -996,12 +996,12 @@ hr{
   color: var(--color-ability-fill);
   width: fit-content;
   height: auto;
-  padding: 6px;
+  padding: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(rgba(246, 231, 200, .49), var(--brass-l));
-  border: 2px solid var(--color-brass-border);
+  background: var(--color-brown-button);
+  border: 2px solid var(--color-brown-deep);
   border-radius: var(--radius-round);
   font-size: 16px;
   box-shadow: 0 3px 8px rgba(0, 0, 0, .5);
@@ -1015,10 +1015,9 @@ hr{
   top: -10px;
   left: 50%;
   transform: translateX(-50%) rotate(180deg);
-  width: 8px;
-  height: 6px;
-  background: var(--color-brass-border);
-  border: 2px solid var(--color-brass-border);
+  width: 12px;
+  height: 9px;
+  background: var(--color-brown-deep);
   clip-path: polygon(100% 0, 0 0, 50% 100%); /* forme en V */
   z-index: -1;
 }
