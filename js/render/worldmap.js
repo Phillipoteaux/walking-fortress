@@ -331,7 +331,7 @@
       host.appendChild(this.canvas);
       this.ctx = this.canvas.getContext('2d');
       this.cw = this.ch = 0; this.dpr = 1; this.scale = 1; this.ox = 0; this.bgScale = 0; this.bg = null;
-      this.camY = 0; this.vel = 0; this.drag = null;
+      this.camY = 0; this.vel = 0; this.drag = null; this.followFort = true;
       this.t = 0; this.visible = false; this._last = 0;
       this.unlocked = 1; this.th = 1; this.selected = null; this.completed = null; this.monsters = null; this.shakeNo = 0; this.shakeT = 0;
       this.hardcoreRecord = 0; // Meilleur niveau Hardcore terminé
@@ -383,7 +383,7 @@
           : 0;
 
       // Annuler un ancien déplacement automatique
-      this.recordCamTarget = null;
+      this.recordCamTarget = null; this.followFort = false;
       this.unlocked = clamp((o && o.unlocked) || 1, 1, lay.n);
       this.th = (o && o.th) || 1;
       this.selected = (o && o.selected) || null;
@@ -411,8 +411,20 @@
       // Oriente immédiatement la forteresse
       // dans la direction du chemin au chargement
       f.angle = directionAt(lay, f.dist);
-      if (from < this.unlocked) { f.target = this._rest(this.unlocked); f.delay = 1.0; }
-      else { f.target = null; this.store.set(from, this.mode); }
+      if (from < this.unlocked) {
+
+        // Nouveau niveau débloqué : suivre la forteresse
+        f.target = this._rest(this.unlocked);
+        f.delay = 1.0;
+        this.followFort = true;
+
+      } else {
+
+        // Forteresse immobile : défilement libre
+        f.target = null;
+        this.followFort = false;
+        this.store.set(from, this.mode);
+      }
       this.puffs.length = 0; this.popT = 0;
 
       const fp = pointAt(lay, f.dist);
@@ -445,6 +457,10 @@
       this.recordCamTarget = null;
       const c = this.canvas;
       c.addEventListener('pointerdown', (e) => {
+        // Le joueur reprend le contrôle de la caméra
+        this.recordCamTarget = null;
+        this.followFort = false;
+
         try { c.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
         this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, lastT: performance.now() };
         this.vel = 0;
@@ -464,14 +480,27 @@
         else if (performance.now() - d.lastT > 90) this.vel = 0;
       };
       c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
-      c.addEventListener('wheel', (e) => { e.preventDefault(); this.camY = this._clampCam(this.camY + e.deltaY / this.scale); this.vel = 0; }, { passive: false });
+      c.addEventListener('wheel', (e) => {
+        e.preventDefault();
+
+        // Reprendre le contrôle manuel
+        this.recordCamTarget = null;
+        this.followFort = false;
+
+        // Défilement habituel
+        this.camY = this._clampCam(
+          this.camY + e.deltaY / this.scale
+        );
+        this.vel = 0;
+      }, { passive: false });
       if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', () => { if (this.visible) this.resize(); });
     }
 
     clearSelection() { this.selected = null; }
 
     // VISIBILITÉ DU RECORD ============================
-    isRecordVisible() {
+    // Détecte si la caméra est sous le drapeau record (le record est au-dessus de la zone visible)
+    isBelowRecord() {
       if (
         this.mode !== 'hardcore' ||
         this.hardcoreRecord <= 0
@@ -482,22 +511,21 @@
         this.hardcoreRecord - 1
       ];
       if (!nd) return false;
-      const viewH = this.ch / this.scale;
 
-      // Marge de sécurité pour que le drapeau soit entièrement visible.
-      const margin = 65;
-      return (
-        nd.y >= this.camY + margin &&
-        nd.y <= this.camY + viewH - margin
-      );
+      const flagY = nd.y - RECORD_FLAG.lift;
+      // Le bouton n'apparaît que quand le haut de la vue est sous le drapeau
+      return this.camY > flagY;
     }
 
 
 
     // CENTRER LA CAMÉRA SUR UN NIVEAU ========================
     focusLevel(levelNo) {
+
       const nd = this.layout.nodes[levelNo - 1];
+
       if (!nd) return;
+
       const viewH = this.ch / this.scale;
 
       // Position cible : niveau au centre de l'écran
@@ -505,7 +533,10 @@
         nd.y - viewH / 2
       );
 
-      // Arrêter l'inertie du défilement manuel
+      // Désactiver le suivi automatique de la forteresse
+      this.followFort = false;
+
+      // Arrêter l'inertie
       this.vel = 0;
     }
 
@@ -603,6 +634,7 @@
 
       // caméra : suit la forteresse pendant sa marche, sinon inertie du doigt
       if (
+        this.followFort &&
         this.recordCamTarget === null &&
         f.target != null &&
         f.delay <= 0 &&

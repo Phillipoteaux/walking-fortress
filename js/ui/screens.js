@@ -145,6 +145,116 @@
 
 
 
+  // =====================================
+  // CONTENU DU GUIDE
+  // =====================================
+
+  function guideHtml() {
+    return `
+      <div class="card">
+        <h3>Guide du jeu</h3>
+
+        <p>Bienvenue dans Walking Fortress !</p>
+
+        <p>
+          Protège ta forteresse ambulante contre les vagues
+          de monstres.
+        </p>
+
+        <p>
+          Améliore tes troupes, construis des défenses
+          et récolte des ressources pour progresser.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Commandes</h3>
+
+        <p>Appuie sur un emplacement pour gérer ses bâtiments.</p>
+
+        <p>Maintiens le doigt sur un bâtiment pour afficher sa portée.</p>
+
+        <p>Appuie sur un ennemi pour concentrer les attaques.</p>
+      </div>
+    `;
+  }
+
+  // =====================================
+  // STATISTIQUES DU NIVEAU ACTUEL
+  // =====================================
+
+  function levelStatisticsHtml(battle) {
+
+    if (!battle) {
+      return '<p class="note">Aucun niveau en cours.</p>';
+    }
+
+    const stats = battle.levelStats || {};
+
+    // Réunir les dégâts des troupes et bâtiments
+    const ranking = [];
+
+    for (const [type, damage] of Object.entries(
+      battle.levelTroopDamage || {}
+    )) {
+      ranking.push({
+        name: B.troops[type]?.name || type,
+        damage
+      });
+    }
+
+    for (const [type, damage] of Object.entries(
+      battle.levelBuildingDamage || {}
+    )) {
+      ranking.push({
+        name: B.buildings[type]?.name || type,
+        damage
+      });
+    }
+
+    ranking.sort((a, b) => b.damage - a.damage);
+
+    const medals = ['🥇', '🥈', '🥉', '', ''];
+
+    const top3 = ranking.slice(0, 5);
+
+    const row = (label, value) => `
+      <div class="row sp">
+        <span>${label}</span>
+        <b>${U.fmt(value || 0)}</b>
+      </div>
+    `;
+
+    return `
+      <div class="card">
+
+        <h3>Statistiques du niveau ${battle.levelNo}</h3>
+
+        ${row('Dégâts infligés', stats.damageDealt)}
+        ${row('Monstres tués', stats.monstersKilled)}
+        ${row('Troupes perdues', stats.troopsLost)}
+        ${row('Vagues terminées', stats.wavesCompleted)}
+
+      </div>
+
+      <div class="card">
+
+        <h3>Top dégâts</h3>
+
+        ${top3.length
+          ? top3.map((entry, i) => `
+              <div class="row sp">
+                <span>${medals[i]} ${entry.name}</span>
+                <b>${U.fmt(Math.round(entry.damage))}</b>
+              </div>
+            `).join('')
+          : '<p class="note">Aucun dégât enregistré.</p>'
+        }
+
+      </div>
+    `;
+  }
+
 
 
   const Screens = {
@@ -230,7 +340,7 @@
       this.recordButton.type = 'button';
       this.recordButton.id = 'hardcore-record-button';
       this.recordButton.className = 'hardcore-record-button hidden';
-      this.recordButton.innerHTML = '<img src="visuels/ArrowBendLeftUp.svg" class="btn-icon">🏆';
+      this.recordButton.innerHTML = '🏆';
       this.recordButton.addEventListener('click', () => {
         if (this.mapView?.focusLevel) {
           const record =
@@ -374,23 +484,19 @@
     // =====================================
 
     updateRecordButton() {
-
       if (!this.recordButton || !this.mapView) return;
 
       const hardcore = this.app.mode === 'hardcore';
-
       const record =
         this.app.account?.hardcoreRecords?.bestLevelCompleted || 0;
 
+      // Cohérence : s'assurer que mapView a le même record si nécessaire
       const visible =
         hardcore &&
         record > 0 &&
-        !this.mapView.isRecordVisible();
+        this.mapView.isBelowRecord();
 
-      this.recordButton.classList.toggle(
-        'hidden',
-        !visible
-      );
+      this.recordButton.classList.toggle('hidden', !visible);
     },
 
     showMap() {
@@ -614,8 +720,28 @@
 
 
     // =====================================
+    // PAGE COMMENT JOUER DE LA CARTE
+    // =====================================
+
+    showMapHelp() {
+
+      // Afficher le guide du jeu
+      const html = guideHtml();
+
+      this.openMapPage(
+        'help',
+        'Comment jouer',
+        html
+      );
+    },
+
+
+
+    
+    // =====================================
     // PAGE AIDE ET STATISTIQUES
     // =====================================
+
 
     showMapHelp() {
 
@@ -1110,5 +1236,18 @@
     },
   };
 
+  // =====================================
+  // CONTENUS UTILISÉS PAR LE MENU PAUSE
+  // =====================================
+
+  // Guide du jeu
+  Screens.guideHtml = guideHtml;
+
+  // Statistiques du niveau actuellement joué
+  Screens.levelStatisticsHtml = function () {
+    return levelStatisticsHtml(this.app.battle);
+  };
+
   WF.Screens = Screens;
+
 })(window.WF = window.WF || {});

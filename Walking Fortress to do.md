@@ -7,14 +7,12 @@
 
 \- optimisation performance (en cours)
 
-\- revoir logique entre les biomes
-
-\- Ajouter un menu sur la page carte en bas (en cours) : 
+\- Compléter contenu (en cours) : 
     - bouton boutique
     - bouton "?" pour comment jouer (a mettre dans le menu de pause)
 
 \- Mode difficile : 
-    - Système de bonus / boost (ex: degats troupes + 10%) a chaque boss ?
+    - Système de bonus / boost (ex: degats troupes, taux de crit allier, portée des bat + 10%...) a chaque boss / vague ?
 
 \- add vent dans le desert, eruption de lave dans cratere, eclair dans cimes de l'orage
 
@@ -22,15 +20,17 @@
 
 \- add 5nv de capacité
 
+\- Ajouter des objets / cosmétiques à la fin de certaines régions (skin régionaleess ?)
+
 \- btn auto recolte -> le oui est vert et le non est rouge, plutot que de changer tte la couleur du btn
 
-\- add une troupe ou batiments ou capa qui fait bcp de crit
+\- ? add une troupe ou batiments ou capa qui fait bcp de crit
 
 \- Add un système de réparation des bat avec du scrap ou de réaparition de troupe avec du crystal PENDANT les vagues
 
-\- modif projectile en fonction du niveau de troupes et batiments
+\- ? modif projectile en fonction du niveau de troupes et batiments
 
-\- Add evenement selon les terrain
+\- ? Add evenement selon les terrain
 
 \- Add nouveau monstre et mécanique
 
@@ -38,11 +38,11 @@
 
 \- nouveau boss type sorciere qui fait spawn plein d'unité faible
 
-\- le rempart devient un nouvel element du jeu qui se tient devant chaque build et non plus un build a part entière
-
 **Low priority :**
 
-\- Faire un tuto pour le nv 1
+\- ? revoir logique entre les biomes
+
+\- ? Faire un tuto pour le nv 1
 
 \- add un timer
 

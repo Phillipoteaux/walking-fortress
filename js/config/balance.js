@@ -24,7 +24,7 @@
 
   /** Multiplicateur de stats (PV, dégâts) pour un niveau donné : +14 % du niveau 1 par niveau. */
   // Gentils
-  B.growth = (lvl) => 1 + 0.14 * (lvl - 1);
+  B.growth = (lvl) => 1 + 0.15 * (lvl - 1);
 
  // Mechants
   B.ENEMY_HP_GROWTH = 0.1; // Augmentation des PV par niveau
@@ -47,7 +47,7 @@
       { scrap: 220, crystal: 220 },
       { scrap: 450, crystal: 450 },
       { scrap: 900, crystal: 900 },
-      { scrap: 1600, crystal: 1600 },
+      { scrap: 2000, crystal: 1600 },
     ],
   };
 
@@ -66,7 +66,7 @@
       leash: 190, 
       armor: 0.3, 
       radius: 6.5, 
-      costMul: 1.2,
+      costMul: 1.3,
     },
     arbaletier: {
       name: 'Arbalétier', 
@@ -78,7 +78,7 @@
       speed: 60, 
       projSpeed: 320,
       radius: 6, 
-      costMul: 1.2,
+      costMul: 1.3,
     },
     recolteur: {
       name: 'Récolteur', 
@@ -88,13 +88,13 @@
       speed: 220, 
       speedPerLevel: 0.1,
       radius: 6, 
-      costMul: 1.2,
+      costMul: 1.3,
     },
     bombardier: {
       name: 'Bombardier',
       desc: 'Troupe volante qui largue des bombes.',
       hp: 65,             // PV au niveau 1
-      dmg: 30,            // Dégâts de base d'une bombe
+      dmg: 35,            // Dégâts de base d'une bombe
       radius: 9,          // Rayon de collision de la troupe
       speed: 95,          // Vitesse de déplacement
       interval: 2.5,      // Secondes entre deux largages
@@ -135,10 +135,7 @@
       smokeDrift: 12,           // Vitesse de dérive
       smokeSpread: 5,           // Dispersion aléatoire
 
-      // =====================================
       // FLAQUE D'HUILE À LA MORT
-      // =====================================
-
       deathPuddle: {
         radius: 35,       // Rayon de la flaque
         damage: 15,        // Dégâts par application
@@ -148,7 +145,7 @@
       },
 
       unlockTH: 4,
-      costMul: 1.2,
+      costMul: 1.3,
       flying: true, // Troupe aérienne
     },
   };
@@ -206,18 +203,18 @@
       name: 'Canon', 
       desc: 'Gros dégâts à distance.',
       hp: 190, regen: 0.01, dmg: 30, interval: 2.0, range: 185, splash: 26, radius: 16,
-      buildCost: 45, costMul: 1.2,
+      buildCost: 45, costMul: 1.3,
     },
     huile: {
       name: 'Lance-huile', 
       desc: 'Nappe d\u2019huile brûlante : dégâts continus (ignore l\u2019armure) et ralentit.',
       hp: 160, regen: 0.01, dmg: 10, tick: 0.5, duration: 3, interval: 2.6, range: 125, puddle: 34, slow: 0.45,
-      radius: 36, buildCost: 60, costMul: 1.2,
+      radius: 36, buildCost: 60, costMul: 1.3,
     },
     rempart: {
       name: 'Rempart', 
       desc: 'Mur très résistant qui attire les attaques ennemies.',
-      hp: 720, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 1.2,
+      hp: 720, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 1.3,
     },
     mortier: {
       name: 'Mortier', 
@@ -241,7 +238,7 @@
       muzzleOffset: 17,   // distance entre le centre du bâtiment et la bouche du tube (vers le haut)
       targetMarker: true, // affiche un cercle de zone d'impact au sol pendant le vol
 
-      radius: 16, buildCost: 75, costMul: 1.2,
+      radius: 16, buildCost: 75, costMul: 1.3,
     },
   };
   B.buildingOrder = ['canon', 'rempart', 'huile', 'mortier'];
@@ -279,11 +276,11 @@
   /* ------------------------------ Coûts et récompenses ---------------------------- */
   /** Coût (cristaux) pour faire passer un type de troupe de `lvl` à `lvl+1`. */
   B.troopUpgradeCost = (type, lvl) => ({
-    crystal: Math.round(10 * Math.pow(1.2, lvl - 1) * B.troops[type].costMul),
+    crystal: Math.round(10 * Math.pow(1.4, lvl - 1) * B.troops[type].costMul),
   });
   /** Coût (bouts de ferraille) pour améliorer un bâtiment de `lvl` à `lvl+1`. */
   B.buildingUpgradeCost = (type, lvl) => ({
-    scrap: Math.round(14 * Math.pow(1.2, lvl - 1) * B.buildings[type].costMul),
+    scrap: Math.round(14 * Math.pow(1.4, lvl - 1) * B.buildings[type].costMul),
   });
   /** Coût de construction d'un nouveau bâtiment, qui démarre au niveau `startLvl`. */
   B.buildCost = (type, startLvl) => Math.round(B.buildings[type].buildCost * Math.pow(1.2, startLvl - 1));
@@ -292,13 +289,16 @@
   B.dropValue = (kind, lvl) => (kind === 'crystal' ? 2 + Math.floor(lvl * 0.45) : 4 + Math.floor(lvl * 1.3));
 
 
+  // Pourcentage du butin non ramassé récupéré à la victoire
+  B.UNCLAIMED_LOOT_RATIO = 0.75; 
+
   
   /** Bonus de fin de niveau. */
   // Multiplicateur selon les étoiles obtenues
   B.STAR_REWARD_MULTIPLIERS = {
     1: 1.0,  // 1 étoile : récompense normale
-    2: 1.25,  // 2 étoiles
-    3: 1.5,  // 3 étoiles 
+    2: 1.5,  // 2 étoiles
+    3: 2,  // 3 étoiles 
   };
 
   // Calcule les récompenses selon le niveau et le nombre d'étoiles obtenues.

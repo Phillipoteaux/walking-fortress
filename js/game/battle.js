@@ -38,6 +38,13 @@
       // Dégâts infligés par chaque type de bâtiment
       this.levelBuildingDamage = {};
       
+      this.levelStats = {
+        damageDealt: 0,      // Dégâts totaux infligés
+        monstersKilled: 0,   // Monstres éliminés
+        troopsLost: 0,       // Troupes mortes
+        wavesCompleted: 0    // Vagues terminées
+      };
+      
       this.destroyedBuildings = 0;// Nb total de destructions de bâtiments pendant le niveau
 
       this.fort = { kind: 'fort', x: world.fc.x, y: world.fc.y, r: C.FORT_RADIUS, hp: game.fortHp(), maxHp: game.fortHp(), flash: 0 };
@@ -261,6 +268,7 @@
       if (this.wave >= L.WAVES) return this.victory();
       this.phase = 'intermission';
       this.banner = { text: `Vague ${this.wave} repoussée`, sub: 'Prépare la suivante', t: 2, color: '#9be08f' };
+      this.levelStats.wavesCompleted++;
     }
 
     victory() {
@@ -283,9 +291,8 @@
 
 
       // 2. RÉCUPÉRATION DU BUTIN RESTANT
-      // Le butin au sol est récupéré à 50 %
       for (const d of this.drops.slice()) {
-        this.collectDrop(d, 0.5);
+        this.collectDrop(d, B.UNCLAIMED_LOOT_RATIO);
       }
 
 
@@ -566,6 +573,8 @@
           );
         }
 
+        this.levelStats.damageDealt += actualDamage;
+
         // 2. STATISTIQUES DU NIVEAU ===================
         if (source?.category === 'troop' && source.type) {
           const type = source.type;
@@ -647,6 +656,7 @@
 
     killEnemy(e) {
       e.dead = true; this.killed++;
+      this.levelStats.monstersKilled++;
 
       // Statistiques des monstres éliminés
       WF.App.recordStat('monstersKilled', 1);
@@ -797,6 +807,7 @@
       if (o.kind === 'troop') {
 
         o.dead = true;
+        this.levelStats.troopsLost++;
 
         // Enregistrer la perte d'une troupe
         WF.App.recordStat('troopsLost', 1);

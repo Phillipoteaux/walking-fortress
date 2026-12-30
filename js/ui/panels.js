@@ -46,7 +46,19 @@
       </span>
     `;
   }
-  const head = (title, extra) => `<div class="sheet-head"><h3>${title}</h3>${extra || ''}<button class="btn alt icon" data-act="close" aria-label="Fermer">✕</button></div>`;
+    const head = (title, extra = '', backToPause = false) => `
+    <div class="sheet-head">
+      <h3>${title}</h3>
+      ${extra}
+      <button
+        class="btn alt icon"
+        data-act="${backToPause ? 'pause-back' : 'close'}"
+        aria-label="${backToPause ? 'Retour à la pause' : 'Fermer'}"
+      >
+        ${backToPause ? '←' : '✕'}
+      </button>
+    </div>
+  `;
   const f1 = (n) => (n >= 100 ? Math.round(n) : n.toFixed(1)).toString().replace('.', ',');
 
   /* ============================== Contenus ============================== */
@@ -258,12 +270,39 @@
   function pauseHtml(g) {
     return head('Pause') + `<div class="stack">
       <button class="btn primary" data-act="close">Reprendre</button>
-      <button class="btn alt ${g.settings.autoCollect ? 'on' : ''}" data-act="auto">Récolte automatique : ${g.settings.autoCollect ? 'OUI' : 'NON'}</button>
-      <button class="btn alt" data-act="restart">Recommencer le niveau</button>
+      <button class="btn alt ${g.settings.autoCollect ? 'on' : 'boff'}" data-act="auto">Récolte automatique : <p>${g.settings.autoCollect ? 'ON' : 'OFF'}</p></button>
+      <div class="btn-grp">
+        <button class="btn alt" data-act="restart"><img src="visuels/retry.png" class="btn-icon"></button>
+        <button class="btn alt" data-act="infos"><img src="visuels/info.png" class="btn-icon"></button>
+        <button class="btn alt" data-act="stats"><img src="visuels/stat.png" class="btn-icon"></button>
+      </div>
       <button class="btn danger" data-act="quit">Quitter vers la carte</button></div>
       <p class="note">Astuce : touche un butin au sol pour y envoyer un récolteur.</p>`;
   }
 
+
+  // =====================================
+  // PANNEAU INFORMATIONS
+  // =====================================
+
+  function infosHtml() {
+
+    return head('Comment jouer', '', true) + `
+
+      ${WF.Screens.guideHtml()}
+    `;
+  }
+
+
+  // =====================================
+  // STATISTIQUES DU NIVEAU EN COURS
+  // =====================================
+
+  function statsHtml() {
+
+    return head('Statistiques du niveau', '', true)
+      + WF.Screens.levelStatisticsHtml();
+  }
 
   /* ============================== Contrôleur ============================== */
   const P = {
@@ -298,7 +337,14 @@
     render() {
       if (!this.kind) return;
       const g = this.app.game;
-      const html = { troops: () => troopsHtml(g), town: () => townHtml(g), slot: () => slotHtml(g, this.arg), pause: () => pauseHtml(g) }[this.kind]();
+      const html = {
+        troops: () => troopsHtml(g),
+        town: () => townHtml(g),
+        slot: () => slotHtml(g, this.arg),
+        pause: () => pauseHtml(g),
+        infos: () => infosHtml(),
+        stats: () => statsHtml()
+      }[this.kind]();
       const top = this.el.scrollTop;
       this.el.innerHTML = html;
       this.el.scrollTop = top;
@@ -309,6 +355,9 @@
       let res = null;
       switch (act) {
         case 'close': this.close(); return;
+        case 'infos': this.open('infos'); return;
+        case 'stats': this.open('stats'); return;
+        case 'pause-back': this.open('pause'); return;
         case 'troop-up': res = g.upgradeTroop(d.type); break;
         case 'troop-add': res = g.changeTroopCount(d.type, 1); break;
         case 'troop-sub': res = g.changeTroopCount(d.type, -1); break;
@@ -330,7 +379,8 @@
       }
       app.afterEdit(res);
     },
-  };
+    };
 
   WF.Panels = P;
+
 })(window.WF = window.WF || {});
