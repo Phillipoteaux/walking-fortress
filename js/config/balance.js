@@ -66,7 +66,7 @@
       leash: 190, 
       armor: 0.3, 
       radius: 6.5, 
-      costMul: 1.3,
+      costMul: 1.15,
     },
     arbaletier: {
       name: 'Arbalétier', 
@@ -78,7 +78,7 @@
       speed: 60, 
       projSpeed: 320,
       radius: 6, 
-      costMul: 1.3,
+      costMul: 1.15,
     },
     recolteur: {
       name: 'Récolteur', 
@@ -88,7 +88,7 @@
       speed: 220, 
       speedPerLevel: 0.1,
       radius: 6, 
-      costMul: 1.3,
+      costMul: 1.15,
     },
     bombardier: {
       name: 'Bombardier',
@@ -145,7 +145,7 @@
       },
 
       unlockTH: 4,
-      costMul: 1.3,
+      costMul: 1.15,
       flying: true, // Troupe aérienne
     },
   };
@@ -203,18 +203,18 @@
       name: 'Canon', 
       desc: 'Gros dégâts à distance.',
       hp: 190, regen: 0.01, dmg: 30, interval: 2.0, range: 185, splash: 26, radius: 16,
-      buildCost: 45, costMul: 1.3,
+      buildCost: 45, costMul: 1.15,
     },
     huile: {
       name: 'Lance-huile', 
       desc: 'Nappe d\u2019huile brûlante : dégâts continus (ignore l\u2019armure) et ralentit.',
       hp: 160, regen: 0.01, dmg: 10, tick: 0.5, duration: 3, interval: 2.6, range: 125, puddle: 34, slow: 0.45,
-      radius: 36, buildCost: 60, costMul: 1.3,
+      radius: 36, buildCost: 60, costMul: 1.15,
     },
     rempart: {
       name: 'Rempart', 
       desc: 'Mur très résistant qui attire les attaques ennemies.',
-      hp: 720, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 1.3,
+      hp: 720, regen: 0.01, taunt: 46, radius: 20, buildCost: 30, costMul: 1.15,
     },
     mortier: {
       name: 'Mortier', 
@@ -238,7 +238,7 @@
       muzzleOffset: 17,   // distance entre le centre du bâtiment et la bouche du tube (vers le haut)
       targetMarker: true, // affiche un cercle de zone d'impact au sol pendant le vol
 
-      radius: 16, buildCost: 75, costMul: 1.3,
+      radius: 16, buildCost: 75, costMul: 1.15,
     },
   };
   B.buildingOrder = ['canon', 'rempart', 'huile', 'mortier'];
@@ -276,11 +276,11 @@
   /* ------------------------------ Coûts et récompenses ---------------------------- */
   /** Coût (cristaux) pour faire passer un type de troupe de `lvl` à `lvl+1`. */
   B.troopUpgradeCost = (type, lvl) => ({
-    crystal: Math.round(10 * Math.pow(1.4, lvl - 1) * B.troops[type].costMul),
+    crystal: Math.round(10 * Math.pow(1.15, lvl - 1) * B.troops[type].costMul),
   });
   /** Coût (bouts de ferraille) pour améliorer un bâtiment de `lvl` à `lvl+1`. */
   B.buildingUpgradeCost = (type, lvl) => ({
-    scrap: Math.round(14 * Math.pow(1.4, lvl - 1) * B.buildings[type].costMul),
+    scrap: Math.round(14 * Math.pow(1.15, lvl - 1) * B.buildings[type].costMul),
   });
   /** Coût de construction d'un nouveau bâtiment, qui démarre au niveau `startLvl`. */
   B.buildCost = (type, startLvl) => Math.round(B.buildings[type].buildCost * Math.pow(1.2, startLvl - 1));
@@ -321,7 +321,7 @@
   };
 
   /** Extraction passive pendant les vagues (la forteresse est posée et fore le sol). */
-  B.extraction = (k) => ({ every: 6, scrap: 1 + Math.floor(k * 0.25), crystal: 1 + Math.floor(k * 0.25) });
+  B.extraction = (k) => ({ every: 5, scrap: 1 + Math.floor(k * 0.30), crystal: 1 + Math.floor(k * 0.30) });
 
   /** Stats (PV, dégâts) d'une troupe / d'un bâtiment à un niveau donné. */
   B.troopStats = (type, lvl) => ({ 
@@ -338,7 +338,7 @@
   B.REFUND_RATIO = 0.5;
 
   /** Ressources au démarrage d'une nouvelle partie. */
-  B.START = { scrap: 120, crystal: 60 };
+  B.START = { scrap: 120, crystal: 65 };
 
   
 
@@ -376,7 +376,8 @@
       cooldown: 20,
       duration: 10, // Durée au niveau 1
       durationPerLevel: 1, // Durée supplémentaire par niveau
-      fireRateMultiplier: 2, // Multiplicateur de cadence    
+      fireRateMultiplier: 2, // Multiplicateur de cadence
+      fireRateMultiplierPerLevel: 0.05,    
       smokeMultiplier: 3, // Multiplicateur de fumée
       upgradeCost: 60
     },
