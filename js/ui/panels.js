@@ -189,7 +189,7 @@
     const row = (label, key, fmt) => `<tr><td>${label}</td><td>${fmt ? fmt(T[key][th - 1]) : T[key][th - 1]}${nx ? ` → <b>${fmt ? fmt(T[key][nx - 1]) : T[key][nx - 1]}</b>` : ''}</td></tr>`;
     let h = head('Hôtel de ville');
     h += `<div class="card"><h4>Niveau ${th} / ${T.slots.length}</h4>
-      <p>Améliorer l\u2019hôtel de ville améliore toute la forteresse : plus d\u2019emplacements, plus de soldats et un niveau d\u2019amélioration maximal plus élevé.</p>
+      <p>Améliorer l\u2019hôtel de ville pour : plus d\u2019emplacements, plus de soldats et un niveau d\u2019amélioration maximal plus élevé.</p>
       <table class="cmp">
         ${row('Emplacements de bâtiments', 'slots')}
         ${row('Soldats accueillis', 'capacity')}
@@ -261,7 +261,7 @@
     const others = g.slots.map((o, k) => ({ o, k })).filter((x) => x.o && x.k !== i && x.k < g.slotCount());
     if (others.length) {
       h += `<div class="card"><h4>${s ? 'Échanger avec' : 'Déplacer ici'}</h4><p class="note">Le bâtiment garde ses niveaux.</p><div class="stack">`;
-      for (const { o, k } of others) h += `<button class="btn alt" data-act="b-move" data-slot="${i}" data-from="${k}">${B.buildings[o.type].name} niv. ${o.level} <small>(emplacement ${k + 1})</small></button>`;
+      for (const { o, k } of others) h += `<button class="btn alt" data-act="b-move" data-slot="${i}" data-from="${k}">${B.buildings[o.type].name} niv. ${o.level} <img src="visuels/place=${k + 1}.png" class="btn-icon"></button>`;
       h += '</div></div>';
     }
     return h;
