@@ -14,11 +14,13 @@
 \- Mode difficile : 
     - Système de bonus / boost (ex: degats troupes, taux de crit allier, portée des bat + 10%...) a chaque boss / vague ?
 
-\- add vent dans le desert, eruption de lave dans cratere, eclair dans cimes de l'orage
+\- Add commande du téléphone (retour)
 
 **Medium priority :**
 
-\- add 5nv de capacité
+\- ? add 5nv de capacité
+
+\- add vent dans le desert, eruption de lave dans cratere, eclair dans cimes de l'orage
 
 \- Ajouter des objets / cosmétiques à la fin de certaines régions (skin régionaleess ?)
 
@@ -42,7 +44,7 @@
 
 \- ? Faire un tuto pour le nv 1
 
-\- add un timer
+\- ? add un timer
 
 \- ajouter musique et sons
 

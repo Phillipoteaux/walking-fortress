@@ -129,16 +129,18 @@
       <div class="card">
         <h4>Top dégâts</h4>
         <hr>
-        ${top3.map((entry, index) => `
-          <div class="row sp">
-            <p>
-              ${medals[index]} ${entry.name}
-            </p>
-            <p class="bold">
-              ${U.fmt(Math.round(entry.damage))}
-            </p>
-          </div>
-        `).join('')}
+        <div class="tableau">
+          ${top3.map((entry, index) => `
+            <div class="row sp">
+              <p>
+                ${medals[index]} ${entry.name}
+              </p>
+              <p class="bold">
+                ${U.fmt(Math.round(entry.damage))}
+              </p>
+            </div>
+          `).join('')}
+        </div>
       </div>
     `;
   }
@@ -214,44 +216,46 @@
 
     ranking.sort((a, b) => b.damage - a.damage);
 
-    const medals = ['🥇', '🥈', '🥉', '', ''];
+    // const medals = ['🥇', '🥈', '🥉', '', ''];
 
     const top3 = ranking.slice(0, 5);
 
     const row = (label, value) => `
       <div class="row sp">
-        <span>${label}</span>
+        <p>${label}</p>
         <b>${U.fmt(value || 0)}</b>
       </div>
     `;
 
+    // ${medals[i]}
+
     return `
       <div class="card">
-
-        <h3>Statistiques du niveau ${battle.levelNo}</h3>
-
-        ${row('Dégâts infligés', stats.damageDealt)}
-        ${row('Monstres tués', stats.monstersKilled)}
-        ${row('Troupes perdues', stats.troopsLost)}
-        ${row('Vagues terminées', stats.wavesCompleted)}
-
-      </div>
-
-      <div class="card">
-
         <h3>Top dégâts</h3>
-
-        ${top3.length
-          ? top3.map((entry, i) => `
-              <div class="row sp">
-                <span>${medals[i]} ${entry.name}</span>
-                <b>${U.fmt(Math.round(entry.damage))}</b>
-              </div>
-            `).join('')
-          : '<p class="note">Aucun dégât enregistré.</p>'
-        }
-
+        <hr>
+        <div class="tableau">
+          ${top3.length
+            ? top3.map((entry, i) => `
+                <div class="row sp">
+                  <p>${entry.name}</p>
+                  <b>${U.fmt(Math.round(entry.damage))}</b>
+                </div>
+              `).join('')
+            : '<p class="note">Aucun dégât enregistré.</p>'
+          }
+        </div>
       </div>
+      
+      <div class="card">
+        <div class="tableau">
+          ${row('Dégâts infligés', stats.damageDealt)}
+          ${row('Monstres tués', stats.monstersKilled)}
+          ${row('Troupes perdues', stats.troopsLost)}
+          ${row('Vagues terminées', stats.wavesCompleted)}
+        </div>
+      </div>
+
+      
     `;
   }
 
@@ -702,7 +706,8 @@
         const equipped = g.selectedAbility === type;
         const max = B.ABILITY_MAX_LEVEL;
         const cost = lvl < max ? B.abilityUpgradeCost(type, lvl) : null;
-        html += `<div class="card"><h4 class="ability-title">${a.icon || '⚙'} ${a.name} <span class="tag">Nv. ${lvl}/${max}</span></h4>
+        html += `<div class="card">
+        <h4 class="ability-title">${a.icon || '⚙'} ${a.name} <span class="tag">Nv. ${lvl}/${max}</span></h4>
           <p>${a.desc}</p>
           <p class="note">
           Recharge : ${a.cooldown}s
@@ -819,78 +824,86 @@
 
         <div class="card">
           <h3>Statistiques</h3>
+          <br>
           <h4>
             Session actuelle
           </h4>
-          ${statRow('Dégâts infligés', 'damageDealt')}
-          ${statRow('Morts', 'deaths')}
-          ${statRow('Vagues terminées', 'wavesCompleted')}
-          ${statRow('Monstres tués', 'monstersKilled')}
-          ${statRow('Troupes perdues', 'troopsLost')}
-
           <hr>
+          <div class="tableau">
+            ${statRow('Dégâts infligés', 'damageDealt')}
+            ${statRow('Morts', 'deaths')}
+            ${statRow('Vagues terminées', 'wavesCompleted')}
+            ${statRow('Monstres tués', 'monstersKilled')}
+            ${statRow('Troupes perdues', 'troopsLost')}
+          </div>
+
+          <br>
 
           <h4>
            Total du compte
           </h4>
-          ${statRow2('Dégâts infligés', 'damageDealt')}
-          ${statRow2('Morts', 'deaths')}
-          ${statRow2('Vagues terminées', 'wavesCompleted')}
-          ${statRow2('Monstres tués', 'monstersKilled')}
-          ${statRow2('Troupes perdues', 'troopsLost')}
-
           <hr>
+          <div class="tableau">
+            ${statRow2('Dégâts infligés', 'damageDealt')}
+            ${statRow2('Morts', 'deaths')}
+            ${statRow2('Vagues terminées', 'wavesCompleted')}
+            ${statRow2('Monstres tués', 'monstersKilled')}
+            ${statRow2('Troupes perdues', 'troopsLost')}
+          </div>
+
+          <br>
 
           <h4>
            Cartes préférés
           </h4>
+          <hr>
+          <div class="tableau">
+            <div class="row sp">
+              <p>Troupe préférée (actuel)</p>
+              <p class="bold">${favoriteName(session.troopDamage, 'troop')}</p>
+            </div>
 
-          <div class="row sp">
-            <p>Troupe préférée (actuel)</p>
-            <p class="bold">${favoriteName(session.troopDamage, 'troop')}</p>
+            <div class="row sp">
+              <p>Troupe préférée (all-time)</p>
+              <p class="bold">${favoriteName(account.troopDamage, 'troop')}</p>
+            </div>
+
+            <div class="row sp">
+              <p>Bâtiment préféré (actuel)</p>
+              <p class="bold">${favoriteName(session.buildingDamage, 'building')}</p>
+            </div>
+
+            <div class="row sp">
+              <p>Bâtiment préféré (all-time)</p>
+              <p class="bold">${favoriteName(account.buildingDamage, 'building')}</p>
+            </div>
           </div>
 
-          <div class="row sp">
-            <p>Troupe préférée (all-time)</p>
-            <p class="bold">${favoriteName(account.troopDamage, 'troop')}</p>
+          <br>
+
+          <h4>Hardcore</h4>
+          <hr>
+          <div class="tableau">
+            <div class="row sp">
+              <p>Niveau </p>
+              <b>${app.account.hardcoreRecords.bestLevel}</b>
+            </div>
+
+            <div class="row sp">
+              <p>Vagues terminées </p>
+              <b>${app.account.hardcoreRecords.mostWaves}</b>
+            </div>
+
+            <div class="row sp">
+              <p>Monstres éliminés </p>
+              <b>${app.account.hardcoreRecords.mostKills}</b>
+            </div>
+
+            <div class="row sp">
+              <p>Meilleur total de dégâts </p>
+              <b>${U.fmt(app.account.hardcoreRecords.bestDamage)}</b>
+            </div>
           </div>
-
-          <div class="row sp">
-            <p>Bâtiment préféré (actuel)</p>
-            <p class="bold">${favoriteName(session.buildingDamage, 'building')}</p>
-          </div>
-
-          <div class="row sp">
-            <p>Bâtiment préféré (all-time)</p>
-            <p class="bold">${favoriteName(account.buildingDamage, 'building')}</p>
-          </div>
-
-        </div>
-
-        <div class="card">
-
-          <h3>Hardcore</h3>
-
-          <div class="row sp">
-            <p>Niveau </p>
-            <b>${app.account.hardcoreRecords.bestLevel}</b>
-          </div>
-
-          <div class="row sp">
-            <p>Vagues terminées </p>
-            <b>${app.account.hardcoreRecords.mostWaves}</b>
-          </div>
-
-          <div class="row sp">
-            <p>Monstres éliminés </p>
-            <b>${app.account.hardcoreRecords.mostKills}</b>
-          </div>
-
-          <div class="row sp">
-            <p>Meilleur total de dégâts </p>
-            <b>${U.fmt(app.account.hardcoreRecords.bestDamage)}</b>
-          </div>
-
         </div>
       `;
 
